@@ -1,4 +1,4 @@
-import { toLocal, type ModeId, type Place } from "./places";
+import { toLocalOf, type ModeId, type Place } from "./places";
 import type { TripPlan } from "./plan";
 
 export interface Viewpoint {
@@ -44,6 +44,10 @@ const ROAD_PITCH = 0.03;
 /** 장소에서 이만큼 떨어진 곳에서 올려다본다(m) */
 const STAND_OFF_M: Record<string, number> = {
   eiffel: 270, louvre: 170, orsay: 130, notre: 150, arc: 110, opera: 120, montm: 150, defense: 230,
+  bigben: 130, "london-eye": 160, buckingham: 130, stpauls: 140, towerbridge: 140, britmuseum: 120,
+  colosseum: 150, forum: 110, trevi: 80, rpantheon: 90, stpeter: 190, spanish: 100,
+  tokyotower: 250, sensoji: 110, skytree: 400, shibuya: 120, meiji: 110, imperial: 130,
+  concorde: 100, pompidou: 110, pantheon: 110, luxem: 120, montparn: 200, grandpal: 120,
 };
 
 /** 재생은 실제 소요 시간에 비례하지 않는다: 이동 4~12초, 체류 3.5초 */
@@ -57,7 +61,7 @@ export function buildTimeline(plan: TripPlan): Timeline {
   for (const day of plan.days) {
     let spot: Viewpoint | null = null;
     for (const item of day.items) {
-      const p = toLocal(item.place.lat, item.place.lon);
+      const p = toLocalOf(item.place);
       let standOff = STAND_OFF_M[item.place.id] ?? 150;
       let dir = { x: 0, y: 1 };
       if (item.move && spot) {
@@ -111,8 +115,8 @@ export function stateAt(tl: Timeline, t: number): SimState {
   let seg = tl.segments[0];
   for (const s of tl.segments) if (s.t0 <= clamped) seg = s;
   const fraction = Math.min(1, Math.max(0, (clamped - seg.t0) / seg.playSec));
-  const a = toLocal(seg.from.lat, seg.from.lon);
-  const b = toLocal(seg.to.lat, seg.to.lon);
+  const a = toLocalOf(seg.from);
+  const b = toLocalOf(seg.to);
   return {
     segment: seg,
     fraction,

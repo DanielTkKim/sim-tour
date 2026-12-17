@@ -21,7 +21,7 @@ const input = (over: Partial<TripInput> = {}): TripInput => ({
 describe("장소 후보", () => {
   it("후보는 기본 8곳보다 많고, 기본 선택은 후보 안의 8곳이다", () => {
     expect(DEFAULT_PLACE_IDS).toHaveLength(8);
-    expect(PLACES.length).toBeGreaterThan(8);
+    expect(PLACES.filter((p) => p.city === "paris").length).toBeGreaterThan(8);
     for (const id of DEFAULT_PLACE_IDS) expect(PLACES.some((p) => p.id === id)).toBe(true);
     expect(DEFAULT_INPUT.placeIds).toEqual([...DEFAULT_PLACE_IDS]);
   });
@@ -34,9 +34,10 @@ describe("장소 후보", () => {
   });
 
   it("후보 id는 서로 다르고 파리 안(에펠탑 기준 8km 이내)에 있다", () => {
-    expect(new Set(PLACES.map((p) => p.id)).size).toBe(PLACES.length);
+    const paris = PLACES.filter((p) => p.city === "paris");
+    expect(new Set(paris.map((p) => p.id)).size).toBe(paris.length);
     const e = toLocal(getPlace("eiffel").lat, getPlace("eiffel").lon);
-    for (const p of PLACES) {
+    for (const p of paris) {
       const q = toLocal(p.lat, p.lon);
       expect(Math.hypot(q.x - e.x, q.y - e.y)).toBeLessThan(8000);
     }

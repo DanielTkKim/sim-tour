@@ -1,5 +1,6 @@
-import { ORIGINS } from "./origins";
-import { DEFAULT_PLACE_IDS, MODES, PLACES, toLocal, type ModeId, type Place } from "./places";
+import { CITIES, getCity } from "./cities";
+import { originsFor } from "./origins";
+import { MODES, placesOf, toLocalOf, type ModeId, type Place } from "./places";
 
 export interface TripInput {
   startDate: string;
@@ -7,6 +8,8 @@ export interface TripInput {
   adults: number;
   children: number;
   placeIds: string[];
+  /** 여행 도시 id (cities.ts) */
+  city: string;
   /** 출발 도시 id (origins.ts) */
   origin: string;
 }
@@ -36,6 +39,7 @@ export interface PlanDay {
   costEur: number;
 }
 export interface TripPlan {
+  city: string;
   origin: string;
   adults: number;
   children: number;
@@ -43,6 +47,8 @@ export interface TripPlan {
   days: PlanDay[];
   totalEur: number;
 }
+
+const CITY_IDS = CITIES.map((c) => c.id);
 
 export const MAX_NIGHTS = 7;
 export const MAX_PARTY = 8;
@@ -54,7 +60,8 @@ export const DEFAULT_INPUT: TripInput = {
   endDate: "2026-12-21",
   adults: 2,
   children: 2,
-  placeIds: [...DEFAULT_PLACE_IDS],
+  placeIds: [...getCity("paris").defaultPlaceIds],
+  city: "paris",
   origin: "icn",
 };
 
@@ -71,7 +78,10 @@ export function validateTripInput(input: TripInput): Validation {
   if (n > MAX_NIGHTS) return { ok: false, reason: `여행 기간은 최대 ${MAX_NIGHTS}박까지 지원합니다.` };
   if (input.adults < 1) return { ok: false, reason: "성인은 1명 이상이어야 합니다." };
   if (input.adults + input.children > MAX_PARTY) return { ok: false, reason: `총 인원은 ${MAX_PARTY}명까지입니다.` };
-  if (!ORIGINS.some((o) => o.id === input.origin)) return { ok: false, reason: "출발지를 목록에서 골라 주세요." };
+  if (!CITY_IDS.includes(input.city)) return { ok: false, reason: "도시를 목록에서 골라 주세요." };
+  if (!originsFor(input.city).some((o) => o.id === input.origin)) return { ok: false, reason: "출발지를 목록에서 골라 주세요." };
+  const known = placesOf(input.city).map((p) => p.id);
+  if (input.placeIds.some((id) => !known.includes(id))) return { ok: false, reason: "선택한 도시에 없는 장소가 있습니다." };
   if (input.placeIds.length < 1) return { ok: false, reason: "방문할 장소를 1곳 이상 골라 주세요." };
   return { ok: true };
 }
@@ -115,7 +125,7 @@ const addDays = (date: string, days: number) =>
 export function buildPlan(input: TripInput): TripPlan {
   const nights = nightsBetween(input.startDate, input.endDate);
   const dayCount = nights + 1;
-  const chosen = PLACES.filter((p) => input.placeIds.includes(p.id));
+  const chosen = placesOf(input.city).filter((p) => input.placeIds.includes(p.id));
   const perDay = Math.max(1, Math.ceil(chosen.length / dayCount));
 
   const days: PlanDay[] = [];
@@ -127,8 +137,8 @@ export function buildPlan(input: TripInput): TripPlan {
     for (const place of chosen.slice(d * perDay, d * perDay + perDay)) {
       let move: Leg | null = null;
       if (prev) {
-        const a = toLocal(prev.lat, prev.lon);
-        const b = toLocal(place.lat, place.lon);
+        const a = toLocalOf(prev);
+        const b = toLocalOf(place);
         const distM = Math.hypot(b.x - a.x, b.y - a.y);
         const mode = pickMode(prev.id, place.id, distM);
         const info = MODES[mode];
@@ -146,5 +156,5 @@ export function buildPlan(input: TripInput): TripPlan {
     }
     days.push({ day: d + 1, date: addDays(input.startDate, d), items, endMin: clock, costEur: cost });
   }
-  return { origin: input.origin, adults: input.adults, children: input.children, nights, days, totalEur: days.reduce((a, d) => a + d.costEur, 0) };
+  return { city: input.city, origin: input.origin, adults: input.adults, children: input.children, nights, days, totalEur: days.reduce((a, d) => a + d.costEur, 0) };
 }

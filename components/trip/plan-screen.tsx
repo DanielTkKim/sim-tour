@@ -1,5 +1,6 @@
 "use client";
 
+import { getCity } from "@/lib/trip/cities";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export function PlanScreen({ plan, input, onPlay, onEdit }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">파리 {plan.nights}박 {plan.nights + 1}일</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{getCity(plan.city).name} {plan.nights}박 {plan.nights + 1}일</h1>
         <p className="text-muted-foreground">
           {formatDate(plan.days[0].date)} – {formatDate(plan.days.at(-1)!.date)} · 성인 {input.adults}명
           {input.children > 0 && ` · 어린이 ${input.children}명`}

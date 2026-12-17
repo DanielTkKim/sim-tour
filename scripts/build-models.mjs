@@ -284,6 +284,241 @@ function grandpal() {
   return p.toGroup("grandpal");
 }
 
+
+// ---------- 런던 ----------
+function bigben() {
+  const p = new Part();
+  p.box(22, 18, 12, STONE, { y: 9, x: -9 });
+  for (let i = -3; i <= 3; i++) p.box(1.2, 8, 0.4, 0x9a8a68, { x: -9 + i * 2.8, y: 8, z: 6.2 });
+  p.box(8, 40, 8, 0xd8c690, { y: 20, x: 6 });
+  p.box(9.4, 3, 9.4, 0xcbb57c, { y: 41.5, x: 6 });
+  p.box(8.4, 10, 8.4, 0xd8c690, { y: 48, x: 6 });
+  for (const [dx, dz, ry] of [[0, 4.3, 0], [0, -4.3, 0], [4.3, 0, Math.PI / 2], [-4.3, 0, Math.PI / 2]]) p.cyl(3.2, 3.2, 0.5, 0xf5f0e0, { x: 6 + dx, y: 48, z: dz, rx: Math.PI / 2, rz: ry }, 20);
+  p.add(new THREE.ConeGeometry(5.2, 14, 4), 0x4f6f66, { y: 60, x: 6, ry: Math.PI / 4 });
+  p.add(new THREE.ConeGeometry(0.4, 5, 6), GOLD, { y: 69, x: 6 });
+  return p.toGroup("bigben");
+}
+function londonEye() {
+  const p = new Part();
+  const R = 24, cy = 30;
+  const ring = new THREE.TorusGeometry(R, 0.5, 6, 48);
+  p.add(ring, 0xf2f2ee, { y: cy, rough: 0.4 });
+  for (let i = 0; i < 24; i++) { const t = (i / 24) * Math.PI * 2; p.beam(new THREE.Vector3(0, cy, 0), new THREE.Vector3(Math.cos(t) * R, cy + Math.sin(t) * R, 0), 0.12, 0xd9d9d6); p.sph(1.1, GLASS, { x: Math.cos(t) * R, y: cy + Math.sin(t) * R, z: 1.4, metal: 0.3, rough: 0.2 }, 8, 6); }
+  p.beam(new THREE.Vector3(-8, 0, -6), new THREE.Vector3(0, cy, 0), 0.9, 0xe8e8e4);
+  p.beam(new THREE.Vector3(8, 0, -6), new THREE.Vector3(0, cy, 0), 0.9, 0xe8e8e4);
+  p.box(30, 1, 16, STONE2, { y: 0.5, z: 2 });
+  return p.toGroup("london-eye");
+}
+function buckingham() {
+  const p = new Part();
+  p.box(56, 14, 14, 0xe6dcc0, { y: 7 });
+  p.box(18, 17, 16, 0xe6dcc0, { y: 8.5, z: 1 });
+  p.box(56.4, 1.2, 14.4, STONE2, { y: 14.4 });
+  for (let i = -12; i <= 12; i++) p.box(1, 5, 0.3, 0x6f6a5c, { x: i * 2.2, y: 5, z: 7.2 });
+  for (let i = -3; i <= 3; i++) p.cyl(0.6, 0.6, 9, 0xf0e8d2, { x: i * 2.2, y: 5, z: 9 }, 8);
+  p.box(24, 1.4, 4, STONE2, { y: 10, z: 9 });
+  p.cyl(0.15, 0.15, 9, 0x5a4636, { y: 19, x: 0 }, 6);
+  p.box(3.5, 2.2, 0.2, 0xc2312b, { y: 22, x: 1.8 });
+  p.box(60, 0.4, 24, 0xb8a98a, { y: 0.2, z: 6 });
+  return p.toGroup("buckingham");
+}
+function stpauls() {
+  const p = new Part();
+  p.box(30, 16, 24, 0xe4dccb, { y: 8 });
+  p.box(30, 2, 5, STONE2, { y: 17, z: 10 });
+  for (let i = -3; i <= 3; i++) p.cyl(0.9, 0.9, 12, 0xf2ead8, { x: i * 3.4, y: 6.5, z: 13 }, 10);
+  for (const x of [-12, 12]) { p.box(5, 10, 5, 0xe4dccb, { x, y: 21, z: 8 }); p.add(new THREE.ConeGeometry(3.2, 6, 8), 0x6d7a82, { x, y: 29, z: 8 }); }
+  p.cyl(8, 9, 10, 0xe4dccb, { y: 21, z: -2 }, 20);
+  p.cyl(10, 10, 1.2, STONE2, { y: 26.5, z: -2 }, 20);
+  p.sph(9, 0x7c8a92, { y: 28.5, z: -2, sy: 0.85, metal: 0.4, rough: 0.5 }, 22, 12);
+  p.cyl(1.6, 1.6, 4, 0xe4dccb, { y: 38, z: -2 }, 8);
+  p.sph(1.2, GOLD, { y: 41, z: -2, metal: 0.6, rough: 0.3 });
+  return p.toGroup("stpauls");
+}
+function towerbridge() {
+  const p = new Part();
+  const stone = 0xb6c2cc, blue = 0x4a8fd0;
+  for (const x of [-12, 12]) { p.box(9, 24, 9, stone, { x, y: 12 }); p.add(new THREE.ConeGeometry(6.2, 10, 4), 0x4f6f7a, { x, y: 29, ry: Math.PI / 4 }); for (const dx of [-3.4, 3.4]) for (const dz of [-3.4, 3.4]) p.add(new THREE.ConeGeometry(1.1, 5, 4), 0x4f6f7a, { x: x + dx, y: 26.5, z: dz, ry: Math.PI / 4 }); }
+  p.box(34, 1.6, 7, 0x8e99a3, { y: 9 });
+  p.box(34, 1.2, 7, blue, { y: 21 });
+  for (const x of [-12, 12]) { p.box(0.5, 12, 0.5, blue, { x: x * 0.35, y: 15, z: 3 }); }
+  p.box(36, 0.6, 0.6, blue, { y: 22 , z: 3.3 });
+  p.box(36, 0.6, 0.6, blue, { y: 22 , z: -3.3 });
+  p.box(60, 1.2, 7, 0x8e99a3, { y: 6.5, x: 0 });
+  for (const x of [-30, 30]) p.box(8, 6, 7, stone, { x, y: 3 });
+  return p.toGroup("towerbridge");
+}
+function britmuseum() {
+  const p = new Part();
+  p.box(50, 12, 20, 0xe8dfc7, { y: 6 });
+  p.box(52, 1.4, 21, STONE2, { y: 12.4 });
+  p.add(new THREE.ConeGeometry(14, 4, 3), STONE2, { y: 15, z: 10.5, rx: Math.PI / 2, sz: 0.4, sx: 1.6 });
+  for (let i = -6; i <= 6; i++) p.cyl(0.8, 0.8, 11, 0xf3ecd8, { x: i * 3, y: 5.8, z: 11 }, 10);
+  p.cyl(11, 11, 9, 0x9bc8dc, { y: 14, z: -3, metal: 0.4, rough: 0.2 }, 24);
+  p.box(54, 0.8, 26, 0xb8a98a, { y: 0.4, z: 4 });
+  return p.toGroup("britmuseum");
+}
+
+// ---------- 로마 ----------
+function colosseum() {
+  const p = new Part();
+  const ring = (r0, r1, h, y, c) => { p.cyl(r1, r0, h, c, { y: y + h / 2 }, 40); };
+  ring(22, 21, 8, 0, 0xd2bd92); ring(21, 20, 8, 8, 0xcdb88c); ring(20, 19, 8, 16, 0xc8b286); ring(19, 18.4, 5, 24, 0xbfa97e);
+  p.cyl(14, 14, 20, 0x7e6a4a, { y: 8 }, 32);
+  p.cyl(15, 15, 1, 0xb59a6a, { y: 0.5 }, 32);
+  for (let i = 0; i < 40; i++) { const t = (i / 40) * Math.PI * 2; for (const y of [4, 12, 20]) p.box(1.4, 4.2, 0.5, 0x5e4e36, { x: Math.cos(t) * 21.3, z: Math.sin(t) * 21.3, y, ry: -t + Math.PI / 2 }); }
+  return p.toGroup("colosseum");
+}
+function forum() {
+  const p = new Part();
+  p.box(46, 0.6, 30, 0xcbbd9a, { y: 0.3 });
+  for (let i = 0; i < 3; i++) p.cyl(1, 1.1, [9, 7, 4][i], 0xe9dfc6, { x: -14 + i * 2.8, y: [4.5, 3.5, 2][i] + 0.6, z: 4 }, 10);
+  p.box(10, 1.4, 3.2, STONE2, { x: -11, y: 10.2, z: 4 });
+  p.box(8, 12, 12, 0xbfa070, { x: 10, y: 6.6, z: -4 });
+  p.add(new THREE.CylinderGeometry(4, 4, 12, 16, 1, false, 0, Math.PI), 0xbfa070, { x: 10, y: 12.6, z: -4, rz: Math.PI / 2, rx: Math.PI / 2 });
+  p.add(new THREE.CylinderGeometry(5, 5, 7, 14, 1, false, 0, Math.PI), 0xcdb88c, { x: 10, y: 14, z: 6.5, rx: Math.PI / 2, rz: Math.PI / 2 });
+  for (let i = 0; i < 6; i++) p.cyl(0.7, 0.8, 7, 0xe9dfc6, { x: 0 + i * 2.6, y: 4.1, z: 8 }, 8);
+  p.box(16, 1.2, 4, STONE2, { x: 5.5, y: 8.2, z: 8 });
+  return p.toGroup("forum");
+}
+function trevi() {
+  const p = new Part();
+  p.box(34, 14, 6, 0xe9e2d0, { y: 7, z: -4 });
+  p.box(12, 20, 6.4, 0xefe8d6, { y: 10, z: -3.8 });
+  p.box(34.6, 1.4, 6.6, STONE2, { y: 14.7, z: -4 });
+  p.box(12.6, 2, 7, STONE2, { y: 20.5, z: -3.8 });
+  for (const x of [-9, -4, 4, 9]) p.cyl(0.9, 0.9, 12, 0xf6f0e0, { x, y: 7, z: -0.2 }, 10);
+  p.box(10, 8, 4, 0xe2d8c0, { y: 5, z: 0 });
+  p.box(34, 1.4, 10, 0xf3eddc, { y: 0.7, z: 4 });
+  p.box(32, 1, 8, 0x4aa6d8, { y: 1.4, z: 4.2, metal: 0.3, rough: 0.15 });
+  p.box(34, 2, 1, STONE2, { y: 1, z: 9 });
+  p.sph(2.4, 0xcfd8de, { y: 4, z: 1, sy: 0.6 }, 10, 6);
+  return p.toGroup("trevi");
+}
+function rpantheon() {
+  const p = new Part();
+  p.cyl(11, 11, 14, 0xd8c8a4, { y: 7, z: -6 }, 28);
+  p.sph(11, 0x8e8a82, { y: 14, z: -6, sy: 0.55, metal: 0.2, rough: 0.7 }, 28, 12);
+  p.cyl(1.6, 1.6, 0.6, 0x3a342c, { y: 20, z: -6 }, 12);
+  p.box(22, 12, 10, 0xe2d6b6, { y: 6, z: 7 });
+  p.add(new THREE.ConeGeometry(12, 3.5, 3), 0xc9b88f, { y: 13.4, z: 11.5, rx: Math.PI / 2, sz: 0.4, sx: 1.7 });
+  for (let i = -3; i <= 3; i++) p.cyl(0.9, 0.9, 11, 0xf0e8d4, { x: i * 3, y: 5.5, z: 11.5 }, 10);
+  p.box(24, 1.4, 4, STONE2, { y: 0.7, z: 14 });
+  return p.toGroup("rpantheon");
+}
+function stpeter() {
+  const p = new Part();
+  p.box(48, 22, 30, 0xe9dcc0, { y: 11, z: 8 });
+  p.box(48.6, 2.2, 31, STONE2, { y: 23, z: 8 });
+  for (let i = -6; i <= 6; i++) p.cyl(1, 1, 18, 0xf5ecd6, { x: i * 3.4, y: 9, z: 23.5 }, 10);
+  p.add(new THREE.ConeGeometry(14, 3, 3), STONE2, { y: 25.5, z: 23, rx: Math.PI / 2, sz: 0.4, sx: 2.4 });
+  p.cyl(11, 11.5, 14, 0xe6d9bb, { y: 31, z: -6 }, 24);
+  p.cyl(12.5, 12.5, 1.4, STONE2, { y: 38.5, z: -6 }, 24);
+  p.sph(12, 0xa6a8a4, { y: 40, z: -6, sy: 0.9, metal: 0.3, rough: 0.5 }, 26, 14);
+  p.cyl(1.8, 1.8, 6, 0xe6d9bb, { y: 52, z: -6 }, 8);
+  p.box(0.5, 4, 0.5, GOLD, { y: 57, z: -6 }); p.box(2.4, 0.5, 0.5, GOLD, { y: 58, z: -6 });
+  for (const x of [-15, 15]) p.sph(4, 0xa6a8a4, { x, y: 25.5, z: -6, sy: 0.7 }, 12, 8);
+  return p.toGroup("stpeter");
+}
+function spanish() {
+  const p = new Part();
+  for (let i = 0; i < 14; i++) p.box(24 - i * 0.5, 0.9, 2.4, 0xe9dfc9, { y: 0.45 + i * 0.9, z: 14 - i * 2.2 });
+  for (let i = 0; i < 3; i++) p.box(30 - i * 1, 0.6, 3, 0xd6c8a8, { y: 3 + i * 4.2, z: 6 - i * 8 });
+  p.box(18, 12, 6, 0xe8d6b0, { y: 19, z: -17 });
+  for (const x of [-6, 6]) { p.box(4.4, 8, 4.4, 0xe3cfa6, { x, y: 22.5, z: -17 }); p.add(new THREE.ConeGeometry(3.2, 4, 4), 0x9a5a3a, { x, y: 28.5, z: -17, ry: Math.PI / 4 }); }
+  p.box(0.6, 8, 0.6, 0xb8a98a, { x: 0, y: 25, z: -13.6 });
+  p.box(3, 0.6, 3, 0xc84a3a, { x: -5, y: 1, z: 15 }); p.box(3, 0.6, 3, 0xe8a23a, { x: 5, y: 1, z: 15 });
+  p.box(34, 0.6, 38, 0xb8a98a, { y: 0.1 });
+  return p.toGroup("spanish");
+}
+
+// ---------- 도쿄 ----------
+function tokyotower() {
+  const p = new Part();
+  const red = 0xe5532d, white = 0xf5f1ea;
+  const legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (const [sx, sz] of legs) {
+    p.beam(new THREE.Vector3(sx * 13, 0, sz * 13), new THREE.Vector3(sx * 7, 30, sz * 7), 1.2, red);
+    p.beam(new THREE.Vector3(sx * 7, 30, sz * 7), new THREE.Vector3(sx * 2.5, 70, sz * 2.5), 1.0, white);
+    p.beam(new THREE.Vector3(sx * 2.5, 70, sz * 2.5), new THREE.Vector3(0, 100, 0), 0.8, red);
+  }
+  p.box(18, 3, 18, red, { y: 30 }); p.box(14, 2.4, 14, red, { y: 33 });
+  p.box(9, 2.4, 9, white, { y: 70 });
+  p.box(5.5, 1.6, 5.5, red, { y: 90 });
+  p.cyl(0.25, 0.7, 24, red, { y: 112 }, 6);
+  p.box(32, 1, 32, 0xb8b0a0, { y: 0.5 });
+  return p.toGroup("tokyotower");
+}
+function sensoji() {
+  const p = new Part();
+  p.box(12, 10, 10, 0xc7382b, { y: 6.5, z: -8 });
+  p.add(new THREE.ConeGeometry(11, 5, 4), 0x3d4752, { y: 14, z: -8, ry: Math.PI / 4, sy: 0.9 });
+  p.box(22, 1.6, 15, 0x3d4752, { y: 11.2, z: -8 });
+  p.box(26, 2, 17, 0x2f3841, { y: 12.4, z: -8 });
+  p.box(26, 7, 4, 0xc7382b, { y: 4.5, z: 8 });
+  p.box(8, 7.2, 4.4, 0x2a2420, { y: 3.8, z: 8 });
+  p.add(new THREE.ConeGeometry(15, 5, 4), 0x3d4752, { y: 10.5, z: 8, ry: Math.PI / 4, sz: 0.6 });
+  p.add(new THREE.SphereGeometry(4.2, 14, 8), 0xe8d08a, { y: 1.2, x: 0, z: 8, sy: 0.7 });
+  p.cyl(3.5, 3.5, 1.5, 0xe8d08a, { y: 8.5, z: 8 }, 10);
+  p.box(1.4, 12, 1.4, 0xc7382b, { x: -15, y: 6, z: 0 }); p.box(1.4, 12, 1.4, 0xc7382b, { x: 15, y: 6, z: 0 });
+  p.box(34, 1.6, 1.8, 0xc7382b, { y: 12.4, z: 0 });
+  p.box(36, 1, 2.2, 0x2a2420, { y: 13.6, z: 0 });
+  return p.toGroup("sensoji");
+}
+function skytree() {
+  const p = new Part();
+  const sil = 0xe9edf0;
+  const bot = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (const [sx, sz] of bot) {
+    p.beam(new THREE.Vector3(sx * 12, 0, sz * 12), new THREE.Vector3(sx * 3, 65, sz * 3), 1.1, sil, { metal: 0.3, rough: 0.4 });
+    p.beam(new THREE.Vector3(sx * 3, 65, sz * 3), new THREE.Vector3(sx * 2.2, 118, sz * 2.2), 0.9, sil, { metal: 0.3, rough: 0.4 });
+  }
+  for (const y of [15, 30, 45, 60]) p.box(2 * (12 - y * 0.14), 0.6, 2 * (12 - y * 0.14), 0xc4ccd2, { y });
+  p.cyl(7.5, 4.5, 6, 0x7fb4d8, { y: 108, metal: 0.4, rough: 0.2 }, 16);
+  p.cyl(6.4, 6.4, 2, 0xd9e2e8, { y: 113 }, 16);
+  p.cyl(4.6, 4.6, 5, 0x7fb4d8, { y: 117, metal: 0.4, rough: 0.2 }, 16);
+  p.cyl(0.3, 1.8, 36, sil, { y: 138 }, 8);
+  p.cyl(36, 38, 0.8, 0xb8b0a0, { y: 0.4 }, 4);
+  return p.toGroup("skytree");
+}
+function shibuya() {
+  const p = new Part();
+  p.box(70, 0.4, 70, 0x4a4d52, { y: 0.2 });
+  for (let i = -6; i <= 6; i++) { p.box(1.2, 0.1, 40, 0xeeeeee, { x: i * 3, y: 0.45 }); p.box(40, 0.1, 1.2, 0xeeeeee, { z: i * 3, y: 0.46 }); }
+  p.box(22, 0.1, 22, 0xeeeeee, { y: 0.4, ry: Math.PI / 4, sx: 0.001 });
+  const blocks = [[-26, -26, 18, 22, 0xd8d2c8], [26, -26, 16, 30, 0xc9d3dc], [-26, 26, 18, 26, 0xe2d8c6], [26, 26, 20, 34, 0xb9c4cf]];
+  for (const [x, z, w, h, c] of blocks) { p.box(w, h, w, c, { x, z, y: h / 2 }); for (let y = 4; y < h - 2; y += 4) p.box(w + 0.2, 1.4, w + 0.2, 0x3b4a5a, { x, z, y }); }
+  const bb = [[0xe0334b, -26, -16], [0x2f9bd8, 26, -16], [0xf0b429, -16, 26], [0x41b883, 16, 26]];
+  for (const [c, x, z] of bb) p.box(8, 5, 0.6, c, { x, z, y: 15, emissive: 1 });
+  return p.toGroup("shibuya");
+}
+function meiji() {
+  const p = new Part();
+  const wood = 0x3b2a1f;
+  for (const x of [-8, 8]) p.cyl(1.1, 1.3, 15, wood, { x, y: 7.5 }, 10);
+  p.box(24, 1.8, 2, wood, { y: 12.5 }); p.box(28, 1.6, 2.6, 0x2a2420, { y: 16 }); p.box(28, 0.6, 2.8, 0x2a2420, { y: 17.1, sx: 1.04 });
+  p.box(1.2, 3, 1.4, wood, { y: 14.4, x: 0 });
+  p.box(16, 5, 10, 0xe9e0d0, { y: 3.5, z: -20 });
+  p.add(new THREE.ConeGeometry(14, 5, 4), 0x4f8a6d, { y: 9.5, z: -20, ry: Math.PI / 4, sy: 0.8 });
+  p.box(18, 1, 12, 0x3b2a1f, { y: 6.3, z: -20 });
+  p.box(6, 0.3, 24, 0xb8a98a, { y: 0.15, z: -6 });
+  for (const x of [-5, 5]) for (const z of [-6, 0, 6, 12]) { p.cyl(0.4, 0.4, 5, 0x6f4a2a, { x: x * 1.4, z, y: 2.5 }, 6); p.sph(2.4, 0x2f6a35, { x: x * 1.4, z, y: 6.5 }, 8, 6); }
+  return p.toGroup("meiji");
+}
+function imperial() {
+  const p = new Part();
+  p.box(50, 0.5, 30, 0x6f9a3c, { y: 0.25, rough: 1 });
+  p.cyl(50, 50, 0, 0x4a8fb5, { y: 0 }, 4);
+  p.box(50, 2.4, 2, 0x4a8fb5, { y: 0.9, z: -14, metal: 0.3, rough: 0.2 });
+  p.box(50, 6, 3, 0xa8a090, { y: 3, z: -12.2 });
+  p.box(8, 7, 5, 0xe6dcc0, { x: -8, y: 6.5, z: -3 });
+  p.add(new THREE.ConeGeometry(7, 4, 4), 0x4f5f66, { x: -8, y: 12, z: -3, ry: Math.PI / 4, sy: 0.8 });
+  p.box(18, 3, 6, 0xe6dcc0, { x: 10, y: 3, z: 2 });
+  p.add(new THREE.ConeGeometry(10, 3, 4), 0x4f5f66, { x: 10, y: 6.4, z: 2, ry: Math.PI / 4, sz: 0.5 });
+  for (let i = 0; i < 6; i++) { const x = -22 + i * 9; p.cyl(0.4, 0.4, 3, 0x6f4a2a, { x, z: 8, y: 1.5 }, 6); p.sph(3, 0x2f6a35, { x, z: 8, y: 4, sy: 0.8 }, 8, 6); }
+  return p.toGroup("imperial");
+}
+
 // ---------- 건물 3종 ----------
 function building(name, w, d, h, wall, roof) {
   const p = new Part();
@@ -341,6 +576,24 @@ await save("pantheon.glb", pantheon());
 await save("luxem.glb", luxem());
 await save("montparn.glb", montparn());
 await save("grandpal.glb", grandpal());
+await save("bigben.glb", bigben());
+await save("london-eye.glb", londonEye());
+await save("buckingham.glb", buckingham());
+await save("stpauls.glb", stpauls());
+await save("towerbridge.glb", towerbridge());
+await save("britmuseum.glb", britmuseum());
+await save("colosseum.glb", colosseum());
+await save("forum.glb", forum());
+await save("trevi.glb", trevi());
+await save("rpantheon.glb", rpantheon());
+await save("stpeter.glb", stpeter());
+await save("spanish.glb", spanish());
+await save("tokyotower.glb", tokyotower());
+await save("sensoji.glb", sensoji());
+await save("skytree.glb", skytree());
+await save("shibuya.glb", shibuya());
+await save("meiji.glb", meiji());
+await save("imperial.glb", imperial());
 await save("buildings.glb", building("b0", 16, 11, 14, 0xe3d6bb, SLATE), building("b1", 22, 12, 17, 0xd9c8a4, 0x56606a), building("b2", 13, 10, 12, 0xeadfc8, 0x4b5a66));
 await save("trees.glb", tree("t0", 0xb8301c, 3), tree("t1", 0xd8591a, 5), tree("t2", 0xe6a728, 7), tree("t3", 0x7a9a2e, 9));
 await save("props.glb", lantern(), bench());

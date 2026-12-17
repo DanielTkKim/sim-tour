@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEur } from "@/lib/trip/format";
 import { MAX_PARTY, nightsBetween, validateTripInput, type TripInput } from "@/lib/trip/plan";
-import { ORIGINS } from "@/lib/trip/origins";
-import { PLACES } from "@/lib/trip/places";
+import { CITIES, getCity } from "@/lib/trip/cities";
+import { originsFor } from "@/lib/trip/origins";
+import { placesOf } from "@/lib/trip/places";
 
 interface Props {
   value: TripInput;
@@ -39,16 +40,38 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
   const validation = validateTripInput(value);
   const nights = nightsBetween(value.startDate, value.endDate);
   const set = (patch: Partial<TripInput>) => onChange({ ...value, ...patch });
-  const chosen = PLACES.filter((p) => value.placeIds.includes(p.id));
-  const candidates = PLACES.filter((p) => !value.placeIds.includes(p.id));
+  const cityPlaces = placesOf(value.city);
+  const origins = originsFor(value.city);
+  const chosen = cityPlaces.filter((p) => value.placeIds.includes(p.id));
+  const candidates = cityPlaces.filter((p) => !value.placeIds.includes(p.id));
+  const changeCity = (id: string) => {
+    if (id === value.city) return;
+    const origin = originsFor(id).some((o) => o.id === value.origin) ? value.origin : originsFor(id)[0].id;
+    set({ city: id, origin, placeIds: [...getCity(id).defaultPlaceIds] });
+  };
   const togglePlace = (id: string, on: boolean) =>
     set({ placeIds: on ? [...value.placeIds, id] : value.placeIds.filter((x) => x !== id) });
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">파리 여행을 입력하세요</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{getCity(value.city).name} 여행을 입력하세요</h1>
         <p className="text-muted-foreground">일정, 인원, 가고 싶은 장소를 고르면 계획을 만들어 3D로 미리 보여 드립니다.</p>
+      </div>
+
+      <div role="group" aria-label="여행 도시" className="flex flex-wrap gap-2">
+        {CITIES.map((c) => (
+          <Button
+            key={c.id}
+            type="button"
+            size="sm"
+            variant={c.id === value.city ? "default" : "outline"}
+            aria-pressed={c.id === value.city}
+            onClick={() => changeCity(c.id)}
+          >
+            {c.name}
+          </Button>
+        ))}
       </div>
 
       <Card>
@@ -58,15 +81,15 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
         </CardHeader>
         <CardContent className="grid gap-5">
           <div className="grid gap-1.5">
-            <Label htmlFor="origin">출발지 → 파리</Label>
+            <Label htmlFor="origin">출발지 → {getCity(value.city).name}</Label>
             <Select
               value={value.origin}
-              items={ORIGINS.map((o) => ({ value: o.id, label: o.name }))}
+              items={origins.map((o) => ({ value: o.id, label: o.name }))}
               onValueChange={(v) => v && set({ origin: v })}
             >
               <SelectTrigger id="origin" className="w-full sm:w-64"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {ORIGINS.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
+                {origins.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

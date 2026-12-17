@@ -118,7 +118,7 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
       <div className="absolute inset-0">
         <ModelScene ref={scene} timeline={timeline} adults={plan.adults} kids={plan.children} onStatus={setStatus} />
       </div>
-      {intro && <FlightIntro originId={plan.origin} onDone={() => setIntro(false)} />}
+      {intro && <FlightIntro originId={plan.origin} cityId={plan.city} onDone={() => setIntro(false)} />}
       {view === "1st" && status.kind === "ready" && <VehicleOverlay mode={hud.mode} progress={hud.progress} />}
 
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">

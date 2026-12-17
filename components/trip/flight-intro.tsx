@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 import { Button } from "@/components/ui/button";
-import { DESTINATION, flightHours, flightKm, getOrigin, greatCircle, type City } from "@/lib/trip/origins";
+import { getCity } from "@/lib/trip/cities";
+import { destinationOf, flightHours, flightKm, getOrigin, greatCircle, type City } from "@/lib/trip/origins";
 
 const HOLD_S = 1.2;
 const FLIGHT_S = 5.6;
@@ -90,20 +91,22 @@ function buildPlane(): THREE.Group {
   return g;
 }
 
-export function FlightIntro({ originId, onDone }: { originId: string; onDone: () => void }) {
+export function FlightIntro({ originId, cityId, onDone }: { originId: string; cityId: string; onDone: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const doneRef = useRef(onDone);
   useEffect(() => {
     doneRef.current = onDone;
   });
   const origin = getOrigin(originId);
-  const km = Math.round(flightKm(origin) / 10) * 10;
-  const hours = Math.round(flightHours(origin));
+  const dest = destinationOf(cityId);
+  const km = Math.round(flightKm(origin, dest) / 10) * 10;
+  const hours = Math.round(flightHours(origin, dest));
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     const o: City = getOrigin(originId);
+    const DESTINATION = destinationOf(cityId);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -150,7 +153,7 @@ export function FlightIntro({ originId, onDone }: { originId: string; onDone: ()
     const plane = buildPlane(); scene.add(plane);
     const midDir = greatCircle(o, DESTINATION, 0.5);
     const mid = vec(midDir.lat, midDir.lon).normalize();
-    const parisDir = vec(DESTINATION.lat, DESTINATION.lon).normalize();
+    const destDir = vec(DESTINATION.lat, DESTINATION.lon).normalize();
     const camDir = vec(o.lat, o.lon).normalize();
     const up = new THREE.Vector3();
     const tmp = new THREE.Vector3();
@@ -183,9 +186,9 @@ export function FlightIntro({ originId, onDone }: { originId: string; onDone: ()
       plane.lookAt(q.x === p.x && q.y === p.y ? p.clone().add(new THREE.Vector3(0, 0, 1)) : q);
       plane.visible = true;
 
-      // 카메라: 처음엔 출발지, 비행 중엔 경로 중간 쪽, 끝에서 파리로 다가간다
+      // 카메라: 처음엔 출발지, 비행 중엔 경로 중간 쪽, 끝에서 도착 도시로 다가간다
       const target = tmp.copy(camDir).lerp(mid, ease(clamp01(time / (HOLD_S + 1.5)))).lerp(p.clone().normalize(), 0.45 * f);
-      if (z > 0) target.lerp(parisDir, ease(z));
+      if (z > 0) target.lerp(destDir, ease(z));
       camDir.lerp(target.normalize(), 1 - Math.exp(-4 * dt)).normalize();
       const dist = 3.7 - 0.5 * ease(f) - 1.55 * ease(z);
       camera.position.copy(camDir).multiplyScalar(dist);
@@ -213,13 +216,13 @@ export function FlightIntro({ originId, onDone }: { originId: string; onDone: ()
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [originId]);
+  }, [originId, cityId]);
 
   return (
     <div className="absolute inset-0 z-30 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-800" role="region" aria-label="출발 영상">
       <div ref={host} className="absolute inset-0" />
       <div className="pointer-events-none absolute inset-x-0 top-6 flex flex-col items-center gap-1 text-center text-white">
-        <div className="text-lg font-semibold">✈ {origin.name} → 파리</div>
+        <div className="text-lg font-semibold">✈ {origin.name} → {getCity(cityId).name}</div>
         <div className="text-sm text-white/80">약 {km.toLocaleString("ko-KR")}km · 비행 약 {hours}시간</div>
       </div>
       <div className="absolute right-3 top-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import { getCity } from "@/lib/trip/cities";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -54,11 +55,6 @@ const ROUTE_STYLE: Record<ModeId, { dash: number; gap: number; width: number }> 
   train: { dash: 1, gap: 0, width: 2.3 },
 };
 
-// 센강의 대략적인 흐름(위도, 경도). 단순화한 값이다.
-const SEINE: [number, number][] = [
-  [48.870, 2.222], [48.857, 2.255], [48.8625, 2.285], [48.8615, 2.31], [48.8625, 2.335],
-  [48.8575, 2.347], [48.851, 2.362], [48.842, 2.38],
-];
 
 const damp = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
 
@@ -369,8 +365,8 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
       ground.receiveShadow = true;
       scene.add(ground);
 
-      // 센강
-      const seine = new THREE.CatmullRomCurve3(SEINE.map(([la, lo]) => { const w = toWorld({ lat: la, lon: lo }); return new THREE.Vector3(w.x, 0, w.z); }));
+      // 시내를 흐르는 강
+      const seine = new THREE.CatmullRomCurve3(getCity(places[0].city).river.map(([la, lo]) => { const w = toWorld({ lat: la, lon: lo, city: places[0].city }); return new THREE.Vector3(w.x, 0, w.z); }));
       const seinePts = seine.getPoints(120);
       const riverHalf = 9;
       const pos: number[] = [];
@@ -705,7 +701,7 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
     };
   }, [timeline, adults, kids]);
 
-  return <div ref={host} className="absolute inset-0" aria-label="3D 파리 장면" role="img" />;
+  return <div ref={host} className="absolute inset-0" aria-label={`3D ${getCity(uniquePlaces(timeline)[0].city).name} 장면`} role="img" />;
 }
 
 

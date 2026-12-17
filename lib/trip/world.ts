@@ -1,4 +1,4 @@
-import { toLocal, type Place } from "./places";
+import { toLocalOf, type Place } from "./places";
 import type { SimState, Timeline } from "./timeline";
 
 /** 장면 1단위가 실제 몇 m인지. 거리를 이만큼 줄여서 놓는다 */
@@ -7,11 +7,17 @@ export const REAL_M_PER_WORLD = 20;
 export const STAND_OFF: Record<string, number> = {
   eiffel: 46, louvre: 38, orsay: 30, notre: 34, arc: 30, opera: 28, montm: 40, defense: 52,
   concorde: 26, pompidou: 32, pantheon: 30, luxem: 36, montparn: 34, grandpal: 34,
+  bigben: 24, "london-eye": 46, buckingham: 40, stpauls: 34, towerbridge: 40, britmuseum: 36,
+  colosseum: 46, forum: 40, trevi: 24, rpantheon: 28, stpeter: 56, spanish: 28,
+  tokyotower: 44, sensoji: 40, skytree: 52, shibuya: 34, meiji: 38, imperial: 40,
 };
 /** 랜드마크 모델의 대략 높이(장면 단위). 1인칭 올려다보는 각을 정한다 */
 export const LANDMARK_HEIGHT: Record<string, number> = {
   eiffel: 120, louvre: 16, orsay: 18, notre: 34, arc: 26, opera: 28, montm: 30, defense: 40,
   concorde: 22, pompidou: 18, pantheon: 32, luxem: 12, montparn: 60, grandpal: 20,
+  bigben: 40, "london-eye": 52, buckingham: 18, stpauls: 40, towerbridge: 28, britmuseum: 16,
+  colosseum: 22, forum: 12, trevi: 14, rpantheon: 20, stpeter: 50, spanish: 14,
+  tokyotower: 100, sensoji: 24, skytree: 130, shibuya: 28, meiji: 16, imperial: 16,
 };
 
 export interface Vec2 { x: number; z: number }
@@ -20,9 +26,9 @@ export interface Stand extends Vec2 { yaw: number }
 export interface SegmentStops { from: Stand; to: Stand }
 export interface Pose extends Stand { moving: boolean }
 
-/** 에펠탑이 원점, 동쪽이 +x, 북쪽이 -z */
-export function toWorld(place: Pick<Place, "lat" | "lon">): Vec2 {
-  const l = toLocal(place.lat, place.lon);
+/** 도시 중심(파리는 에펠탑)이 원점, 동쪽이 +x, 북쪽이 -z */
+export function toWorld(place: Pick<Place, "lat" | "lon" | "city">): Vec2 {
+  const l = toLocalOf(place);
   return { x: l.x / REAL_M_PER_WORLD, z: -l.y / REAL_M_PER_WORLD };
 }
 
