@@ -31,6 +31,13 @@ describe("도시", () => {
     }
   });
 
+  it("모든 도시에 기본 선택 외에 추가할 수 있는 후보가 4곳 이상 있다", () => {
+    for (const c of CITIES) {
+      const extra = placesOf(c.id).filter((p) => !c.defaultPlaceIds.includes(p.id));
+      expect(extra.length, c.id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
   it("장소 id는 도시를 가로질러 겹치지 않고 모두 장면용 크기 정보가 있다", () => {
     expect(new Set(PLACES.map((p) => p.id)).size).toBe(PLACES.length);
     for (const p of PLACES) {

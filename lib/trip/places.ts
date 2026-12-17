@@ -42,6 +42,12 @@ export const PLACES: Place[] = [
   { id: "stpauls", city: "london", name: "세인트 폴 대성당", lat: 51.5138, lon: -0.0984, stayMin: 75, priceEur: 24, note: "돔 · 약 1.25시간", realHeightM: 111 },
   { id: "towerbridge", city: "london", name: "타워 브리지", lat: 51.5055, lon: -0.0754, stayMin: 60, priceEur: 12, note: "다리 전시 · 약 1시간", realHeightM: 65 },
   { id: "britmuseum", city: "london", name: "대영박물관", lat: 51.5194, lon: -0.127, stayMin: 150, priceEur: 0, note: "박물관 · 약 2.5시간", realHeightM: 25 },
+  { id: "wabbey", city: "london", name: "웨스트민스터 사원", lat: 51.4993, lon: -0.1273, stayMin: 75, priceEur: 28, note: "대성당 · 약 1.25시간", realHeightM: 70 },
+  { id: "toweroflondon", city: "london", name: "런던 탑", lat: 51.5081, lon: -0.0759, stayMin: 120, priceEur: 36, note: "성채 · 약 2시간", realHeightM: 30 },
+  { id: "trafalgar", city: "london", name: "트래펄가 광장", lat: 51.508, lon: -0.1281, stayMin: 40, priceEur: 0, note: "광장 · 약 40분", realHeightM: 52 },
+  { id: "tatemodern", city: "london", name: "테이트 모던", lat: 51.5076, lon: -0.0994, stayMin: 90, priceEur: 0, note: "현대미술 · 약 1.5시간", realHeightM: 99 },
+  { id: "hydepark", city: "london", name: "하이드 파크", lat: 51.5073, lon: -0.1657, stayMin: 75, priceEur: 0, note: "공원 · 약 1.25시간", realHeightM: 20 },
+  { id: "covent", city: "london", name: "코벤트 가든", lat: 51.5117, lon: -0.1226, stayMin: 60, priceEur: 0, note: "시장 거리 · 약 1시간", realHeightM: 20 },
   // 로마
   { id: "colosseum", city: "rome", name: "콜로세움", lat: 41.8902, lon: 12.4922, stayMin: 120, priceEur: 18, note: "고대 원형경기장 · 약 2시간", realHeightM: 48 },
   { id: "forum", city: "rome", name: "포로 로마노", lat: 41.8925, lon: 12.4853, stayMin: 90, priceEur: 16, note: "고대 유적 · 약 1.5시간", realHeightM: 20 },
@@ -49,6 +55,12 @@ export const PLACES: Place[] = [
   { id: "rpantheon", city: "rome", name: "판테온", lat: 41.8986, lon: 12.4769, stayMin: 45, priceEur: 5, note: "신전 · 약 45분", realHeightM: 43 },
   { id: "stpeter", city: "rome", name: "성 베드로 대성당", lat: 41.9022, lon: 12.4539, stayMin: 120, priceEur: 0, note: "바티칸 · 약 2시간", realHeightM: 136 },
   { id: "spanish", city: "rome", name: "스페인 계단", lat: 41.906, lon: 12.4828, stayMin: 40, priceEur: 0, note: "계단 광장 · 약 40분", realHeightM: 30 },
+  { id: "castel", city: "rome", name: "산탄젤로 성", lat: 41.9031, lon: 12.4663, stayMin: 75, priceEur: 15, note: "성채 · 약 1.25시간", realHeightM: 48 },
+  { id: "navona", city: "rome", name: "나보나 광장", lat: 41.8992, lon: 12.4731, stayMin: 45, priceEur: 0, note: "광장 · 약 45분", realHeightM: 30 },
+  { id: "circus", city: "rome", name: "치르코 마시모", lat: 41.8861, lon: 12.4851, stayMin: 40, priceEur: 0, note: "고대 경기장 터 · 약 40분", realHeightM: 10 },
+  { id: "vittoriano", city: "rome", name: "비토리아노 기념관", lat: 41.8946, lon: 12.4831, stayMin: 60, priceEur: 10, note: "전망 · 약 1시간", realHeightM: 70 },
+  { id: "borghese", city: "rome", name: "보르게세 공원", lat: 41.9142, lon: 12.4923, stayMin: 90, priceEur: 0, note: "공원 · 약 1.5시간", realHeightM: 20 },
+  { id: "trastevere", city: "rome", name: "트라스테베레", lat: 41.8892, lon: 12.4699, stayMin: 75, priceEur: 0, note: "골목 산책 · 약 1.25시간", realHeightM: 20 },
   // 도쿄
   { id: "tokyotower", city: "tokyo", name: "도쿄 타워", lat: 35.6586, lon: 139.7454, stayMin: 75, priceEur: 10, note: "전망대 · 약 1.25시간", realHeightM: 333 },
   { id: "sensoji", city: "tokyo", name: "센소지", lat: 35.7148, lon: 139.7967, stayMin: 90, priceEur: 0, note: "사찰 · 약 1.5시간", realHeightM: 30 },
@@ -56,6 +68,12 @@ export const PLACES: Place[] = [
   { id: "shibuya", city: "tokyo", name: "시부야 스크램블", lat: 35.6595, lon: 139.7005, stayMin: 60, priceEur: 0, note: "교차로 · 약 1시간", realHeightM: 40 },
   { id: "meiji", city: "tokyo", name: "메이지 신궁", lat: 35.6764, lon: 139.6993, stayMin: 75, priceEur: 0, note: "신사 · 약 1.25시간", realHeightM: 12 },
   { id: "imperial", city: "tokyo", name: "고쿄 히가시교엔", lat: 35.6852, lon: 139.7528, stayMin: 60, priceEur: 0, note: "황거 정원 · 약 1시간", realHeightM: 20 },
+  { id: "tokyost", city: "tokyo", name: "도쿄역 마루노우치", lat: 35.6812, lon: 139.7671, stayMin: 45, priceEur: 0, note: "역사 · 약 45분", realHeightM: 30 },
+  { id: "ueno", city: "tokyo", name: "우에노 공원", lat: 35.7148, lon: 139.7737, stayMin: 90, priceEur: 0, note: "공원 · 약 1.5시간", realHeightM: 20 },
+  { id: "akiba", city: "tokyo", name: "아키하바라", lat: 35.6984, lon: 139.7731, stayMin: 90, priceEur: 0, note: "전자상가 · 약 1.5시간", realHeightM: 40 },
+  { id: "tsukiji", city: "tokyo", name: "쓰키지 시장", lat: 35.6655, lon: 139.7707, stayMin: 75, priceEur: 0, note: "먹거리 · 약 1.25시간", realHeightM: 15 },
+  { id: "rainbow", city: "tokyo", name: "레인보 브리지", lat: 35.6364, lon: 139.7632, stayMin: 60, priceEur: 0, note: "다리 · 약 1시간", realHeightM: 126 },
+  { id: "asakusabay", city: "tokyo", name: "도쿄 도청 전망대", lat: 35.6896, lon: 139.6917, stayMin: 45, priceEur: 0, note: "무료 전망대 · 약 45분", realHeightM: 243 },
 ];
 
 /** 파리에서 처음 선택돼 있는 장소(앞의 8곳). 나머지는 사용자가 추가할 수 있는 후보다 */

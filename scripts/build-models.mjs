@@ -519,6 +519,193 @@ function imperial() {
   return p.toGroup("imperial");
 }
 
+
+// ---------- 추가 후보(런던, 로마, 도쿄) ----------
+function wabbey() {
+  const p = new Part();
+  p.box(34, 16, 16, 0xcfc3a6, { y: 8, z: -4 });
+  p.box(20, 22, 6, 0xd8ccaf, { y: 11, z: 6 });
+  for (const x of [-7, 7]) { p.box(5, 16, 5, 0xd8ccaf, { x, y: 30, z: 6 }); p.add(new THREE.ConeGeometry(3.4, 8, 4), 0x6d7a82, { x, y: 42, z: 6, ry: Math.PI / 4 }); }
+  p.cyl(5, 5, 3, 0x9bb0bd, { y: 22, z: 6 }, 16);
+  for (let i = -4; i <= 4; i++) p.box(1, 6, 0.4, 0x6d6a5c, { x: i * 3.6, y: 6, z: 4.2 });
+  p.add(new THREE.ConeGeometry(2, 14, 4), 0x6d7a82, { y: 23, z: -4, ry: Math.PI / 4 });
+  return p.toGroup("wabbey");
+}
+function toweroflondon() {
+  const p = new Part();
+  p.box(40, 7, 40, 0xcfc8b8, { y: 3.5 });
+  p.box(14, 20, 14, 0xe2dccb, { y: 17 });
+  for (const [x, z] of [[-6, -6], [6, -6], [6, 6], [-6, 6]]) { p.cyl(2.2, 2.2, 7, 0xe2dccb, { x, z, y: 23.5 }, 10); p.sph(2.4, 0x6d7a82, { x, z, y: 27.5, sy: 0.9 }, 10, 6); }
+  for (const [x, z] of [[-20, -20], [20, -20], [20, 20], [-20, 20]]) p.cyl(4, 4.4, 12, 0xcfc8b8, { x, z, y: 6 }, 12);
+  p.box(42, 1, 42, 0xb8a98a, { y: 0.5 });
+  return p.toGroup("toweroflondon");
+}
+function trafalgar() {
+  const p = new Part();
+  p.box(34, 0.6, 34, 0xb8a98a, { y: 0.3 });
+  p.box(5, 9, 5, 0xc8c2b4, { y: 4.8 });
+  p.box(2.6, 22, 2.6, 0xc8c2b4, { y: 20 });
+  p.box(3.4, 2, 3.4, 0xb4ad9c, { y: 32 });
+  p.box(1.6, 3.4, 1.6, 0x6a8a6a, { y: 34.5 });
+  for (const [x, z] of [[-4, -4], [4, -4], [4, 4], [-4, 4]]) p.box(2.2, 1.6, 4, 0x7a6a3a, { x: x * 1.0, z, y: 1.4 });
+  for (const x of [-12, 12]) { p.cyl(5, 5, 0.9, 0x4aa6d8, { x, z: 6, y: 0.8, metal: 0.3, rough: 0.2 }, 20); p.cyl(5.6, 5.6, 1.1, STONE2, { x, z: 6, y: 0.6 }, 20); }
+  return p.toGroup("trafalgar");
+}
+function tatemodern() {
+  const p = new Part();
+  p.box(52, 18, 22, 0x7a3f2a, { y: 9 });
+  p.box(8, 68, 8, 0x7a3f2a, { x: 12, y: 34, z: -2 });
+  p.box(6.4, 5, 6.4, 0xf5e8c0, { x: 12, y: 70, z: -2, emissive: 1 });
+  p.box(8.8, 1, 8.8, 0x5a2e20, { x: 12, y: 67.5, z: -2 });
+  for (let i = -7; i <= 7; i++) p.box(1.6, 4, 0.4, GLASS, { x: i * 3.2 - 4, y: 12, z: 11.2, metal: 0.4, rough: 0.2 });
+  p.box(54, 1, 24, 0xb8a98a, { y: 0.5 });
+  return p.toGroup("tatemodern");
+}
+function hydepark() {
+  const p = new Part();
+  p.cyl(30, 30, 0.4, 0x6f9a3c, { y: 0.2, rough: 1 }, 36);
+  p.cyl(11, 12, 0.8, 0x4a8fb5, { y: 0.5, x: 4, z: 4, metal: 0.3, rough: 0.2, sx: 1.4 }, 28);
+  for (let i = 0; i < 14; i++) { const t = (i / 14) * Math.PI * 2; const x = Math.cos(t) * 22, z = Math.sin(t) * 22; p.cyl(0.5, 0.6, 4, 0x6f4a2a, { x, z, y: 2 }, 6); p.sph(3.4, 0x3f7a2f, { x, z, y: 6, sy: 0.9 }, 8, 6); }
+  p.box(3, 0.4, 40, 0xcbb98f, { y: 0.45, ry: 0.7 });
+  p.box(1.4, 0.5, 4, 0x7a5a3a, { x: -6, z: -10, y: 0.7 });
+  return p.toGroup("hydepark");
+}
+function covent() {
+  const p = new Part();
+  p.box(40, 0.6, 30, 0xb8a98a, { y: 0.3 });
+  p.box(34, 8, 16, 0xd9c8a4, { y: 4.6, z: -4 });
+  p.box(34, 1, 16.6, STONE2, { y: 9.2, z: -4 });
+  p.add(new THREE.CylinderGeometry(8, 8, 34, 12, 1, false, 0, Math.PI), 0x9bc8dc, { y: 9.6, z: -4, rz: Math.PI / 2, rx: Math.PI / 2, sy: 0.8, sx: 0.5, metal: 0.4, rough: 0.2 });
+  for (let i = -6; i <= 6; i++) p.cyl(0.4, 0.4, 7, 0x3f4a52, { x: i * 2.6, y: 4, z: 4.4 }, 6);
+  for (const [x, c] of [[-14, 0xe0334b], [-8, 0xf0b429], [8, 0x2f9bd8], [14, 0x41b883]]) p.box(4, 0.4, 4, c, { x, y: 3.6, z: 10 });
+  return p.toGroup("covent");
+}
+function castel() {
+  const p = new Part();
+  p.cyl(18, 20, 14, 0xc9a77c, { y: 7 }, 28);
+  p.cyl(14, 14, 8, 0xbf9a6c, { y: 18 }, 24);
+  p.cyl(8, 8, 6, 0xcfae84, { y: 25 }, 16);
+  p.cyl(1.2, 1.2, 5, 0x6b7a6a, { y: 30 }, 8);
+  p.add(new THREE.ConeGeometry(1.6, 3, 8), 0x6b7a6a, { y: 33 });
+  for (const [x, z] of [[-17, -17], [17, -17], [17, 17], [-17, 17]]) p.box(6, 12, 6, 0xbf9a6c, { x, z, y: 6 });
+  p.box(5, 1, 30, 0xcbb98f, { z: 32, y: 3 });
+  for (let i = -3; i <= 3; i++) p.cyl(0.4, 0.4, 3, 0xe0d4b4, { x: 2.8, z: 32 + i * 4, y: 4.6 }, 6);
+  return p.toGroup("castel");
+}
+function navona() {
+  const p = new Part();
+  p.box(24, 0.5, 60, 0xd2bd92, { y: 0.25 });
+  for (const z of [-30, 0, 30]) p.cyl(4.5, 4.9, 0.9, 0xe3dcc8, { z, y: 0.6 }, 20);
+  p.cyl(4, 4, 0.4, 0x4aa6d8, { z: 0, y: 1.1, metal: 0.3, rough: 0.2 }, 20);
+  p.add(new THREE.CylinderGeometry(0.9, 1.6, 12, 4), 0xcbb98f, { z: 0, y: 7, ry: Math.PI / 4 });
+  p.box(20, 18, 4, 0xe0c9a0, { x: -17, z: 6, y: 9 }); p.box(20, 22, 4, 0xe6cfa6, { x: 17, z: -6, y: 11 });
+  p.box(10, 20, 3, 0xd8b88a, { x: 0, z: -34, y: 10 });
+  for (const x of [-4, 4]) p.cyl(2, 2.4, 22, 0xe0c9a0, { x, z: -34, y: 11 }, 12);
+  return p.toGroup("navona");
+}
+function circus() {
+  const p = new Part();
+  p.box(24, 0.5, 70, 0xb89a6a, { y: 0.25, rough: 1 });
+  p.box(2, 1.6, 52, 0xd8c8a4, { y: 1, x: 0 });
+  p.box(1, 9, 1, 0xcbb98f, { y: 5.5, z: 8 });
+  for (const x of [-11, 11]) p.box(2.4, 5, 70, 0xcbb98f, { x, y: 2.8 });
+  for (let i = -8; i <= 8; i++) for (const x of [-11, 11]) p.box(2.6, 2.6, 1.2, 0x5e4e36, { x, z: i * 4, y: 3 });
+  p.cyl(6, 6, 0.6, 0xcbb98f, { z: -34, y: 0.5, sz: 1 }, 20);
+  return p.toGroup("circus");
+}
+function vittoriano() {
+  const p = new Part();
+  p.box(46, 6, 14, 0xf2efe6, { y: 3 });
+  p.box(30, 8, 10, 0xf5f2ea, { y: 10, z: -1 });
+  p.box(26, 6, 8, 0xf7f4ec, { y: 17, z: -2 });
+  for (let i = -6; i <= 6; i++) p.cyl(0.9, 0.9, 16, 0xfbf8f0, { x: i * 3.4, y: 14, z: 5.5 }, 10);
+  p.box(44, 2, 12, 0xf2efe6, { y: 22.5, z: 1 });
+  for (const x of [-20, 20]) { p.box(4, 8, 4, 0xf2efe6, { x, y: 26 }); p.box(4.6, 1, 4.6, GOLD, { x, y: 30.6, metal: 0.6, rough: 0.3 }); }
+  p.sph(2.2, GOLD, { y: 24, z: 4, metal: 0.6, rough: 0.3 });
+  p.box(20, 0.6, 22, STONE2, { y: 0.3, z: 14 });
+  return p.toGroup("vittoriano");
+}
+function borghese() {
+  const p = new Part();
+  p.cyl(30, 30, 0.4, 0x6f9a3c, { y: 0.2, rough: 1 }, 36);
+  p.box(16, 9, 12, 0xe6d8b4, { y: 4.8, z: -8 });
+  p.add(new THREE.ConeGeometry(11, 3, 4), 0x9a5a3a, { y: 10.8, z: -8, ry: Math.PI / 4, sy: 0.8 });
+  for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2; const x = Math.cos(t) * 24, z = Math.sin(t) * 24; p.cyl(0.5, 0.6, 7, 0x6f4a2a, { x, z, y: 3.5 }, 6); p.sph(4, 0x2f6a35, { x, z, y: 10, sy: 0.8 }, 8, 6); }
+  p.cyl(9, 9, 0.6, 0x4a8fb5, { x: 6, z: 12, y: 0.5, metal: 0.3, rough: 0.2 }, 24);
+  p.box(3, 0.4, 36, 0xcbb98f, { y: 0.45, ry: 0.3 });
+  return p.toGroup("borghese");
+}
+function trastevere() {
+  const p = new Part();
+  p.box(40, 0.5, 40, 0xb8a98a, { y: 0.25 });
+  const cs = [0xe0b078, 0xd8956a, 0xe6c58a, 0xcf8a5a];
+  for (let i = 0; i < 6; i++) { const x = -16 + i * 6.4; const h = 10 + (i % 3) * 3; p.box(5.6, h, 8, cs[i % 4], { x, y: h / 2, z: -10 }); p.add(new THREE.ConeGeometry(4.6, 2.4, 4), 0x9a4a32, { x, y: h + 1.2, z: -10, ry: Math.PI / 4 }); }
+  for (let i = 0; i < 5; i++) { const x = -13 + i * 6.4; const h = 11 + (i % 2) * 3; p.box(5.6, h, 8, cs[(i + 2) % 4], { x, y: h / 2, z: 10 }); p.add(new THREE.ConeGeometry(4.6, 2.4, 4), 0x9a4a32, { x, y: h + 1.2, z: 10, ry: Math.PI / 4 }); }
+  for (const x of [-8, 8]) { p.cyl(0.2, 0.2, 5, 0x3f4a52, { x, y: 2.5 }, 6); p.sph(0.7, 0xf5dc8a, { x, y: 5.2, emissive: 1 }); }
+  p.cyl(3.4, 3.6, 0.8, 0xd9d2c0, { y: 0.9 }, 14); p.cyl(2.8, 2.8, 0.3, 0x4aa6d8, { y: 1.3 }, 14);
+  return p.toGroup("trastevere");
+}
+function tokyost() {
+  const p = new Part();
+  p.box(60, 14, 14, 0xb5523a, { y: 7 });
+  p.box(60.6, 1.2, 14.6, 0xe8e0d0, { y: 14.5 });
+  for (const x of [-26, 0, 26]) { p.cyl(5.6, 5.6, 5, 0x6a8a7a, { x, y: 17, metal: 0.3, rough: 0.4 }, 16); p.sph(5.6, 0x6a8a7a, { x, y: 19.5, sy: 0.9, metal: 0.3, rough: 0.4 }, 16, 8); }
+  for (let i = -13; i <= 13; i++) p.box(1.2, 5, 0.4, 0xe6d9bd, { x: i * 2.2, y: 8, z: 7.2 });
+  p.box(64, 0.5, 30, 0xb8a98a, { y: 0.25, z: 8 });
+  for (const [x, h] of [[-22, 36], [22, 42]]) { p.box(14, h, 14, 0x9bb0c0, { x, z: -16, y: h / 2, metal: 0.4, rough: 0.2 }); }
+  return p.toGroup("tokyost");
+}
+function ueno() {
+  const p = new Part();
+  p.cyl(30, 30, 0.4, 0x6f9a3c, { y: 0.2, rough: 1 }, 36);
+  p.cyl(11, 11, 0.7, 0x4a8fb5, { y: 0.45, z: 8, metal: 0.3, rough: 0.2, sx: 1.5 }, 28);
+  for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2; const x = Math.cos(t) * 24, z = Math.sin(t) * 24 - 4; p.cyl(0.6, 0.8, 6, 0x5a3a2a, { x, z, y: 3 }, 6); p.sph(4.6, 0xf3b8c6, { x, z, y: 8.5, sy: 0.85 }, 8, 6); }
+  p.box(8, 6, 6, 0xe8e0d0, { z: -18, y: 3 }); p.add(new THREE.ConeGeometry(7, 3.4, 4), 0x3d4752, { z: -18, y: 7.7, ry: Math.PI / 4, sy: 0.8 });
+  p.box(3, 0.4, 40, 0xcbb98f, { y: 0.45, ry: 0.5 });
+  return p.toGroup("ueno");
+}
+function akiba() {
+  const p = new Part();
+  p.box(50, 0.5, 36, 0x4a4d52, { y: 0.25 });
+  const cols = [0xe0334b, 0x2f9bd8, 0xf0b429, 0x41b883, 0xb06be0, 0xf0803c];
+  for (let i = 0; i < 6; i++) { const x = -20 + i * 8; const h = 16 + (i * 7 % 5) * 4; p.box(7.4, h, 10, 0xd8d6d0, { x, y: h / 2, z: -10 }); p.box(7.6, 5, 0.8, cols[i], { x, y: h - 4, z: -4.6, emissive: 1 }); p.box(5, 3, 0.6, cols[(i + 2) % 6], { x, y: 8, z: -4.6, emissive: 1 }); }
+  for (let i = 0; i < 5; i++) { const x = -16 + i * 8; const h = 14 + (i * 5 % 4) * 4; p.box(7.4, h, 10, 0xc9ccd4, { x, y: h / 2, z: 12 }); p.box(7.6, 4, 0.8, cols[(i + 3) % 6], { x, y: h - 3, z: 6.6, emissive: 1 }); }
+  p.box(40, 0.1, 5, 0xeeeeee, { y: 0.55 });
+  return p.toGroup("akiba");
+}
+function tsukiji() {
+  const p = new Part();
+  p.box(56, 0.5, 34, 0xb8b0a0, { y: 0.25 });
+  p.add(new THREE.CylinderGeometry(9, 9, 56, 3, 1, false, 0, Math.PI), 0x9aa6ae, { y: 7, rz: Math.PI / 2, rx: 0, sy: 1, sz: 0.5, sx: 0.5, metal: 0.4, rough: 0.4 });
+  p.box(54, 3, 20, 0xe8e0d0, { y: 1.8, z: -2 });
+  p.box(54, 0.6, 22, 0x8e99a3, { y: 6, z: -2 });
+  const cols = [0xe0334b, 0x2f9bd8, 0xf0b429, 0x41b883];
+  for (let i = -6; i <= 6; i++) { p.box(3.4, 0.4, 6, cols[(i + 6) % 4], { x: i * 4, y: 5, z: 12 }); p.cyl(0.15, 0.15, 5, 0xeeeeee, { x: i * 4 - 1.6, y: 2.5, z: 12 }, 6); p.cyl(0.15, 0.15, 5, 0xeeeeee, { x: i * 4 + 1.6, y: 2.5, z: 12 }, 6); }
+  p.box(5, 2.2, 3, 0xf5f1ea, { x: 22, y: 1.5, z: 12 });
+  return p.toGroup("tsukiji");
+}
+function rainbow() {
+  const p = new Part();
+  const white = 0xf2f2ee;
+  for (const x of [-28, 28]) { p.box(2.2, 36, 2.2, white, { x: x, y: 18, z: -3 }); p.box(2.2, 36, 2.2, white, { x: x, y: 18, z: 3 }); p.box(2.4, 1.4, 8, white, { x, y: 24 }); p.box(2.4, 1.4, 8, white, { x, y: 34 }); }
+  p.box(90, 1.6, 9, 0x9aa4ae, { y: 12 });
+  p.box(90, 0.5, 0.5, 0xd24a3a, { y: 13.6, z: -4.2 }); p.box(90, 0.5, 0.5, 0x2f9bd8, { y: 13.6, z: 4.2 });
+  for (let i = 0; i <= 18; i++) { const x = -45 + i * 5; const side = x < -28 ? -28 : x > 28 ? 28 : x; const yTop = 36 - (Math.abs(x) < 28 ? Math.pow(x / 28, 2) * 10 : 0) * 0 - 0; for (const z of [-3, 3]) p.beam(new THREE.Vector3(side, Math.abs(x) <= 28 ? 34 - Math.pow(x / 28, 2) * 6 : 34, z), new THREE.Vector3(x, 12.8, z * 1.2), 0.12, 0xdcdcd8); }
+  p.box(96, 0.4, 14, 0x2a2e34, { y: 0.2 });
+  return p.toGroup("rainbow");
+}
+function asakusabay() {
+  const p = new Part();
+  p.box(30, 3, 20, 0xb8b0a0, { y: 1.5 });
+  p.box(12, 54, 14, 0x8a8f96, { x: -8, y: 28 });
+  p.box(12, 54, 14, 0x8a8f96, { x: 8, y: 28 });
+  p.box(12.6, 6, 14.6, 0x6d737a, { x: -8, y: 58 }); p.box(12.6, 6, 14.6, 0x6d737a, { x: 8, y: 58 });
+  p.box(28, 16, 12, 0x8a8f96, { y: 20 });
+  for (let y = 6; y < 54; y += 3.2) { p.box(12.2, 0.9, 14.2, 0x3b4a5a, { x: -8, y, metal: 0.4, rough: 0.2 }); p.box(12.2, 0.9, 14.2, 0x3b4a5a, { x: 8, y, metal: 0.4, rough: 0.2 }); }
+  p.cyl(0.2, 0.5, 14, 0xe0334b, { x: -8, y: 68 }, 6);
+  return p.toGroup("asakusabay");
+}
+
 // ---------- 건물 3종 ----------
 function building(name, w, d, h, wall, roof) {
   const p = new Part();
@@ -594,6 +781,24 @@ await save("skytree.glb", skytree());
 await save("shibuya.glb", shibuya());
 await save("meiji.glb", meiji());
 await save("imperial.glb", imperial());
+await save("wabbey.glb", wabbey());
+await save("toweroflondon.glb", toweroflondon());
+await save("trafalgar.glb", trafalgar());
+await save("tatemodern.glb", tatemodern());
+await save("hydepark.glb", hydepark());
+await save("covent.glb", covent());
+await save("castel.glb", castel());
+await save("navona.glb", navona());
+await save("circus.glb", circus());
+await save("vittoriano.glb", vittoriano());
+await save("borghese.glb", borghese());
+await save("trastevere.glb", trastevere());
+await save("tokyost.glb", tokyost());
+await save("ueno.glb", ueno());
+await save("akiba.glb", akiba());
+await save("tsukiji.glb", tsukiji());
+await save("rainbow.glb", rainbow());
+await save("asakusabay.glb", asakusabay());
 await save("buildings.glb", building("b0", 16, 11, 14, 0xe3d6bb, SLATE), building("b1", 22, 12, 17, 0xd9c8a4, 0x56606a), building("b2", 13, 10, 12, 0xeadfc8, 0x4b5a66));
 await save("trees.glb", tree("t0", 0xb8301c, 3), tree("t1", 0xd8591a, 5), tree("t2", 0xe6a728, 7), tree("t3", 0x7a9a2e, 9));
 await save("props.glb", lantern(), bench());

@@ -47,6 +47,9 @@ const STAND_OFF_M: Record<string, number> = {
   bigben: 130, "london-eye": 160, buckingham: 130, stpauls: 140, towerbridge: 140, britmuseum: 120,
   colosseum: 150, forum: 110, trevi: 80, rpantheon: 90, stpeter: 190, spanish: 100,
   tokyotower: 250, sensoji: 110, skytree: 400, shibuya: 120, meiji: 110, imperial: 130,
+  wabbey: 130, toweroflondon: 140, trafalgar: 100, tatemodern: 140, hydepark: 120, covent: 100,
+  castel: 120, navona: 100, circus: 110, vittoriano: 130, borghese: 120, trastevere: 100,
+  tokyost: 120, ueno: 120, akiba: 110, tsukiji: 110, rainbow: 200, asakusabay: 200,
   concorde: 100, pompidou: 110, pantheon: 110, luxem: 120, montparn: 200, grandpal: 120,
 };
 

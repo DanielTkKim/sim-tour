@@ -10,6 +10,9 @@ export const STAND_OFF: Record<string, number> = {
   bigben: 24, "london-eye": 46, buckingham: 40, stpauls: 34, towerbridge: 40, britmuseum: 36,
   colosseum: 46, forum: 40, trevi: 24, rpantheon: 28, stpeter: 56, spanish: 28,
   tokyotower: 44, sensoji: 40, skytree: 52, shibuya: 34, meiji: 38, imperial: 40,
+  wabbey: 40, toweroflondon: 44, trafalgar: 30, tatemodern: 40, hydepark: 40, covent: 34,
+  castel: 38, navona: 36, circus: 44, vittoriano: 44, borghese: 36, trastevere: 32,
+  tokyost: 40, ueno: 38, akiba: 34, tsukiji: 34, rainbow: 52, asakusabay: 36,
 };
 /** 랜드마크 모델의 대략 높이(장면 단위). 1인칭 올려다보는 각을 정한다 */
 export const LANDMARK_HEIGHT: Record<string, number> = {
@@ -18,6 +21,9 @@ export const LANDMARK_HEIGHT: Record<string, number> = {
   bigben: 40, "london-eye": 52, buckingham: 18, stpauls: 40, towerbridge: 28, britmuseum: 16,
   colosseum: 22, forum: 12, trevi: 14, rpantheon: 20, stpeter: 50, spanish: 14,
   tokyotower: 100, sensoji: 24, skytree: 130, shibuya: 28, meiji: 16, imperial: 16,
+  wabbey: 34, toweroflondon: 20, trafalgar: 30, tatemodern: 36, hydepark: 12, covent: 14,
+  castel: 26, navona: 22, circus: 8, vittoriano: 34, borghese: 12, trastevere: 14,
+  tokyost: 18, ueno: 14, akiba: 24, tsukiji: 12, rainbow: 40, asakusabay: 70,
 };
 
 export interface Vec2 { x: number; z: number }
