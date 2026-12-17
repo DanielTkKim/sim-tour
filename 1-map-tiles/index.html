@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>데모 1 · 3D 지도 타일 — 에펠탑</title>
+<link rel="stylesheet" href="../shared/ui.css" />
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Widgets/widgets.css" />
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" />
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Cesium.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+<style>#cesium, #maplibre { position: fixed; inset: 0; display: none; } .on { display: block !important; }</style>
+</head>
+<body>
+<div id="cesium"></div>
+<div id="maplibre"></div>
+
+<div class="panel" id="panel">
+  <span class="tag">방법 1 · 3D 지도 타일</span>
+  <h1>실제 도시 3D 데이터 위의 에펠탑</h1>
+  <div id="setup">
+    <p><b>A. Google Photorealistic 3D Tiles</b> (CesiumJS): 구글 어스와 같은 실사 메시입니다. <a href="https://developers.google.com/maps/documentation/tile/photorealistic-3d-tiles" target="_blank">Map Tiles API</a> 키가 필요합니다.</p>
+    <input id="key" type="password" placeholder="Google Maps API 키 (이 브라우저 localStorage에만 저장)" />
+    <div class="row"><button class="primary" id="goGoogle">Google 3D로 보기</button></div>
+    <p style="margin-top:10px"><b>B. 키 없이</b> (MapLibre + OpenFreeMap): OpenStreetMap 건물을 돌출(extrusion)한 3D 지도입니다. 데모 4의 절차적 모델을 실제 좌표에 올려 볼 수도 있습니다.</p>
+    <div class="row"><button id="goOSM">키 없이 보기</button></div>
+  </div>
+  <div id="controls" style="display:none">
+    <p class="small" id="mode"></p>
+    <div class="row">
+      <button data-fly="aerial">항공 전경</button>
+      <button data-fly="trocadero">트로카데로에서</button>
+      <button data-fly="close">근접</button>
+      <button id="orbit">궤도 비행</button>
+      <button id="toggleModel" style="display:none">절차적 모델 겹치기</button>
+      <button id="reset">← 방식 선택</button>
+    </div>
+  </div>
+</div>
+<a class="btn back" href="../index.html">← 데모 목록</a>
+
+<script type="module">
+import * as THREE from 'three';
+import { buildEiffelGroup, EIFFEL } from '../shared/eiffel.js';
+
+const $ = (id) => document.getElementById(id);
+const LON = EIFFEL.lon, LAT = EIFFEL.lat;
+$('key').value = localStorage.getItem('gmapsKey') || '';
+
+// 카메라 프리셋: [lon, lat, 높이(m), heading, pitch]  (MapLibre는 zoom/bearing/pitch로 변환)
+const VIEWS = {
+  aerial:    { c: [LON + 0.0045, LAT - 0.0060, 650], heading: -25, pitch: -32, ml: { zoom: 15.6, bearing: -25, pitch: 60 } },
+  trocadero: { c: [2.2885, 48.8618, 90],             heading: 135, pitch: 6,   ml: { zoom: 16.4, bearing: 135, pitch: 78, center: [2.2925, 48.8595] } },
+  close:     { c: [LON + 0.0016, LAT - 0.0016, 120], heading: -35, pitch: 18,  ml: { zoom: 17.4, bearing: -35, pitch: 72 } },
+};
+
+let active = null;   // 'cesium' | 'maplibre'
+let viewer = null, map = null, orbitOn = false;
+
+// ---------------- A. CesiumJS + Google Photorealistic 3D Tiles
+async function startCesium(key) {
+  localStorage.setItem('gmapsKey', key);
+  $('cesium').classList.add('on');
+  Cesium.GoogleMaps.defaultApiKey = key;
+  viewer = new Cesium.Viewer('cesium', {
+    globe: false, baseLayerPicker: false, geocoder: false, timeline: false, animation: false,
+    sceneModePicker: false, navigationHelpButton: false, homeButton: false, infoBox: false, selectionIndicator: false,
+    skyAtmosphere: new Cesium.SkyAtmosphere(),
+  });
+  viewer.scene.skyAtmosphere.show = true;
+  try {
+    const tileset = await Cesium.createGooglePhotorealistic3DTileset();
+    viewer.scene.primitives.add(tileset);
+    $('mode').textContent = 'Google Photorealistic 3D Tiles · CesiumJS 1.124 (화면 하단 저작자 표시 필수)';
+  } catch (e) {
+    $('mode').textContent = '타일 로드 실패: ' + e.message + ' — 키와 Map Tiles API 활성화 여부를 확인하세요.';
+  }
+  fly('aerial', 0);
+}
+
+// ---------------- B. MapLibre + OpenFreeMap (키 불필요)
+function startMapLibre() {
+  $('maplibre').classList.add('on');
+  map = new maplibregl.Map({
+    container: 'maplibre',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: [LON, LAT], zoom: 15.6, pitch: 60, bearing: -25, maxPitch: 85, antialias: true,
+  });
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }));
+  map.on('load', () => {
+    map.addLayer(makeThreeLayer());
+    map.setLayoutProperty('eiffel-procedural', 'visibility', 'none');
+  });
+  $('toggleModel').style.display = '';
+  $('mode').textContent = 'MapLibre GL 5 · OpenFreeMap · © OpenStreetMap 기여자 — 건물 높이는 OSM 태그 기반의 단순 블록입니다.';
+}
+
+// MapLibre 커스텀 레이어: 데모 4 모델을 실제 좌표에 배치
+function makeThreeLayer() {
+  const merc = maplibregl.MercatorCoordinate.fromLngLat([LON, LAT], 0);
+  const s = merc.meterInMercatorCoordinateUnits();
+  const modelMatrix = new THREE.Matrix4()
+    .makeTranslation(merc.x, merc.y, merc.z)
+    .scale(new THREE.Vector3(s, -s, s))
+    .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))
+    .multiply(new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(-43))); // 실제 탑의 방위(남동-북서 축)
+  let camera, scene, renderer;
+  return {
+    id: 'eiffel-procedural', type: 'custom', renderingMode: '3d',
+    onAdd(m, gl) {
+      camera = new THREE.Camera();
+      scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x777766, 2));
+      const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(-1, 2, 1); scene.add(d);
+      scene.add(buildEiffelGroup());
+      renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
+      renderer.autoClear = false;
+    },
+    render(gl, args) {
+      const arr = args?.defaultProjectionData?.mainMatrix ?? args;
+      camera.projectionMatrix = new THREE.Matrix4().fromArray(arr).multiply(modelMatrix);
+      renderer.resetState();
+      renderer.render(scene, camera);
+      map.triggerRepaint();
+    },
+  };
+}
+
+// ---------------- 공통 카메라
+function fly(name, duration = 3) {
+  const v = VIEWS[name];
+  if (active === 'cesium') {
+    viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(...v.c),
+      orientation: { heading: Cesium.Math.toRadians(v.heading), pitch: Cesium.Math.toRadians(v.pitch) },
+      duration,
+    });
+  } else {
+    map.flyTo({ center: v.ml.center || [LON, LAT], ...v.ml, duration: duration * 1000 });
+  }
+}
+function orbitTick() {
+  if (!orbitOn) return;
+  if (active === 'cesium') {
+    viewer.camera.rotate(Cesium.Cartesian3.normalize(Cesium.Cartesian3.fromDegrees(LON, LAT, 0), new Cesium.Cartesian3()), 0.002);
+  } else {
+    map.setBearing(map.getBearing() + 0.15);
+  }
+  requestAnimationFrame(orbitTick);
+}
+function orbit() {
+  orbitOn = !orbitOn;
+  if (orbitOn && active === 'cesium') {
+    const center = Cesium.Cartesian3.fromDegrees(LON, LAT, 150);
+    viewer.camera.lookAt(center, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(-30), Cesium.Math.toRadians(-20), 700));
+  }
+  if (!orbitOn && active === 'cesium') viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+  orbitTick();
+}
+
+function enter(mode) {
+  active = mode;
+  $('setup').style.display = 'none'; $('controls').style.display = '';
+}
+$('goGoogle').onclick = () => {
+  const key = $('key').value.trim();
+  if (!key) { $('key').focus(); $('key').placeholder = '먼저 API 키를 입력하세요'; return; }
+  enter('cesium'); startCesium(key);
+};
+$('goOSM').onclick = () => { enter('maplibre'); startMapLibre(); };
+document.querySelectorAll('[data-fly]').forEach((b) => b.onclick = () => { if (orbitOn) orbit(); fly(b.dataset.fly); });
+$('orbit').onclick = orbit;
+let modelOn = false, baseFilter;
+$('toggleModel').onclick = (e) => {
+  modelOn = !modelOn;
+  map.setLayoutProperty('eiffel-procedural', 'visibility', modelOn ? 'visible' : 'none');
+  // OSM에서 에펠탑 블록들은 building:colour=#706550 으로 태깅돼 있음 → 모델 표시 중엔 숨김
+  baseFilter ??= map.getFilter('building-3d');
+  map.setFilter('building-3d', modelOn ? ['all', baseFilter, ['!=', ['get', 'colour'], '#706550']] : baseFilter);
+  e.target.textContent = modelOn ? '절차적 모델 숨기기' : '절차적 모델 겹치기';
+};
+$('reset').onclick = () => location.reload();
+window.__demo = { get map() { return map; }, get viewer() { return viewer; } };
+</script>
+</body>
+</html>

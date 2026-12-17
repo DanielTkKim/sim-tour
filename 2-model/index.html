@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>데모 2 · 기성 3D 모델 — 에펠탑</title>
+<link rel="stylesheet" href="../shared/ui.css" />
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+<style>
+  #sketchfab, model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+  model-viewer { background: radial-gradient(#3b4250, #15171c); --poster-color: transparent; }
+  .on { display: block !important; }
+  .tabs button.sel { background: #2d5bd7; border-color: #2d5bd7; }
+  .models { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .models button { text-align: left; }
+</style>
+</head>
+<body>
+<iframe id="sketchfab" class="on" title="Sketchfab 에펠탑" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+<model-viewer id="mv" camera-controls auto-rotate shadow-intensity="1" exposure="1.1" ar ar-modes="webxr scene-viewer quick-look" environment-image="neutral" camera-orbit="35deg 75deg auto"></model-viewer>
+<div class="drop-hint">GLB / glTF 파일을 놓으세요</div>
+
+<div class="panel">
+  <span class="tag">방법 2 · 기성 3D 모델</span>
+  <h1>만들어진 모델을 가져와 보여주기</h1>
+  <div class="row tabs">
+    <button id="tabSF" class="sel">A. Sketchfab 임베드</button>
+    <button id="tabMV">B. &lt;model-viewer&gt; + GLB</button>
+  </div>
+
+  <div id="paneSF">
+    <p>모델 호스팅 서비스의 뷰어를 iframe으로 넣습니다. 코드 한 줄이면 되고, 파일을 직접 들고 있을 필요가 없습니다.</p>
+    <div class="models" id="models"></div>
+    <p class="small" id="credit"></p>
+  </div>
+
+  <div id="paneMV" style="display:none">
+    <p>GLB 파일을 직접 호스팅하고 <code>&lt;model-viewer&gt;</code> 태그로 보여줍니다. 휴대폰에서는 <b>AR 버튼</b>으로 탑을 내 방에 놓아볼 수 있습니다.</p>
+    <p class="small">기본으로는 데모 4의 절차적 모델을 브라우저에서 GLB로 변환해 불러옵니다. Sketchfab에서 받은 GLB를 화면에 <b>드래그&amp;드롭</b>해도 됩니다.</p>
+    <div class="row">
+      <button id="loadProc" class="primary">데모 4 모델(GLB) 불러오기</button>
+      <label class="btn">GLB 파일 열기<input id="file" type="file" accept=".glb,.gltf" hidden /></label>
+    </div>
+    <p class="small" id="mvInfo"></p>
+  </div>
+</div>
+<a class="btn back" href="../index.html">← 데모 목록</a>
+
+<script type="module">
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { buildEiffelGroup } from '../shared/eiffel.js';
+const $ = (id) => document.getElementById(id);
+
+// Sketchfab의 CC-BY 에펠탑 모델 (저작자 표시 필수)
+const MODELS = [
+  { uid: '8553f94d06e24cb4b0fde1080f281674', title: '( FREE ) La tour Eiffel', author: 'SDC PERFORMANCE (@Lambo_SC04)', note: '약 15만 삼각형' },
+  { uid: 'a68b9ffb898d4aa7a44505926a536ce3', title: 'Eiffel Tower, Paris, France', author: 'Brian Trepanier (@CMBC)', note: '약 140만 삼각형 · 고디테일' },
+  { uid: '4d497dfd58ce4beaa4b337b028dc72a4', title: 'eiffel tower', author: 'nedagln', note: '약 1.8천 삼각형 · 로우폴리' },
+];
+function showModel(m) {
+  $('sketchfab').src = `https://sketchfab.com/models/${m.uid}/embed?autostart=1&ui_theme=dark&dnt=1`;
+  $('credit').innerHTML = `“${m.title}” by ${m.author} — <a href="https://sketchfab.com/3d-models/${m.uid}" target="_blank">Sketchfab</a>, CC BY 4.0`;
+  document.querySelectorAll('.models button').forEach((b) => b.classList.toggle('primary', b.dataset.uid === m.uid));
+}
+for (const m of MODELS) {
+  const b = Object.assign(document.createElement('button'), { textContent: `${m.title} — ${m.note}` });
+  b.dataset.uid = m.uid; b.onclick = () => showModel(m); $('models').append(b);
+}
+showModel(MODELS[0]);
+
+// 탭 전환
+function tab(sf) {
+  $('tabSF').classList.toggle('sel', sf); $('tabMV').classList.toggle('sel', !sf);
+  $('paneSF').style.display = sf ? '' : 'none'; $('paneMV').style.display = sf ? 'none' : '';
+  $('sketchfab').classList.toggle('on', sf); $('mv').classList.toggle('on', !sf);
+  if (!sf && !$('mv').src) loadProcedural();
+}
+$('tabSF').onclick = () => tab(true);
+$('tabMV').onclick = () => tab(false);
+
+// model-viewer 로드
+const mv = $('mv');
+function setSrc(url, label) {
+  mv.src = url; $('mvInfo').textContent = '불러오는 중… ' + label;
+  mv.addEventListener('load', () => $('mvInfo').textContent = '표시 중: ' + label, { once: true });
+}
+async function loadProcedural() {
+  const glb = await new GLTFExporter().parseAsync(buildEiffelGroup(), { binary: true });
+  setSrc(URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })), `eiffel-procedural.glb (${(glb.byteLength / 1048576).toFixed(1)} MB)`);
+}
+$('loadProc').onclick = loadProcedural;
+const openFile = (f) => { if (f) { tab(false); setSrc(URL.createObjectURL(f), f.name); } };
+$('file').onchange = (e) => openFile(e.target.files[0]);
+addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dragging'); openFile(e.dataTransfer.files[0]); });
+</script>
+</body>
+</html>

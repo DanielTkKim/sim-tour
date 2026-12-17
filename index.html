@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>에펠탑 3D 웹 데모 — 4가지 방법</title>
+<style>
+  body { margin: 0; font-family: system-ui, "Malgun Gothic", sans-serif; background: #0f1115; color: #eee; overflow: auto; }
+  main { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  h1 { margin: 0 0 6px; } .sub { color: #9aa; margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  a.card { display: block; padding: 18px; border-radius: 12px; background: #1a1d24; border: 1px solid #2a2f3a; color: inherit; text-decoration: none; transition: .15s; }
+  a.card:hover { border-color: #2d5bd7; transform: translateY(-2px); }
+  .n { font-size: 12px; color: #8fb4ff; } h2 { font-size: 17px; margin: 4px 0 8px; } p { font-size: 13px; color: #b8bcc6; margin: 0 0 8px; line-height: 1.5; }
+  .meta { font-size: 11px; color: #7f8794; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🗼 에펠탑 3D 웹 데모</h1>
+  <p class="sub">랜드마크를 웹에서 3D로 보여주는 4가지 방법을 같은 대상(에펠탑)으로 비교합니다.</p>
+  <div class="grid">
+    <a class="card" href="1-map-tiles/index.html"><div class="n">방법 1</div><h2>3D 지도 타일</h2>
+      <p>Google Photorealistic 3D Tiles를 CesiumJS로 띄웁니다. 키가 없으면 MapLibre와 OpenStreetMap 3D 건물로 대신 보여줍니다.</p><div class="meta">CesiumJS · MapLibre · OpenFreeMap</div></a>
+    <a class="card" href="2-model/index.html"><div class="n">방법 2</div><h2>기성 3D 모델</h2>
+      <p>Sketchfab의 CC-BY 에펠탑 모델을 임베드합니다. GLB 파일은 &lt;model-viewer&gt;로 보여주고 AR도 지원합니다.</p><div class="meta">Sketchfab 임베드 · model-viewer</div></a>
+    <a class="card" href="3-splat/index.html"><div class="n">방법 3</div><h2>Gaussian Splatting</h2>
+      <p>Spark 렌더러로 스플랫을 띄웁니다. 실제 촬영 샘플, 내 파일(.ply/.splat/.spz), 합성 에펠탑 스플랫을 볼 수 있습니다.</p><div class="meta">Spark (sparkjs.dev) · Three.js</div></a>
+    <a class="card" href="4-procedural/index.html"><div class="n">방법 4</div><h2>직접 모델링 (코드)</h2>
+      <p>실측 치수로 에펠탑을 절차적으로 생성합니다. 만든 모델은 GLB로 내보낼 수 있습니다.</p><div class="meta">Three.js · 외부 에셋 없음</div></a>
+  </div>
+</main>
+</body>
+</html>

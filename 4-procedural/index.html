@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>데모 4 · 절차적 모델링 — 에펠탑</title>
+<link rel="stylesheet" href="../shared/ui.css" />
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="panel">
+  <span class="tag">방법 4 · 직접 모델링</span>
+  <h1>코드로 만든 에펠탑 (Three.js)</h1>
+  <p>실측 치수(밑변 125m, 1층 57.6m, 2층 115.7m, 꼭대기 276m, 안테나 330m)와 지수 곡선 프로파일로 다리·격자·아치·전망대를 <b>코드로 생성</b>합니다. 외부 에셋은 쓰지 않습니다.</p>
+  <p class="small" id="stats">생성 중…</p>
+  <div class="row">
+    <button id="rotate" class="primary">자동 회전 끄기</button>
+    <button id="wire">와이어프레임</button>
+    <button id="time">해질녘</button>
+    <button id="export">GLB 내보내기</button>
+  </div>
+  <div class="row">
+    <button data-view="far">전경</button>
+    <button data-view="base">아치 아래</button>
+    <button data-view="top">꼭대기</button>
+  </div>
+</div>
+<a class="btn back" href="../index.html">← 데모 목록</a>
+<div id="app"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { buildEiffelGroup, EIFFEL } from '../shared/eiffel.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 6000);
+camera.position.set(330, 150, 380);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 120, 0);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.6;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+// 하늘·조명
+const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x4a5a3a, 1.1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.position.set(-250, 400, 200);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 360, bottom: -120, near: 10, far: 1200 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const DAY = { sky: 0x9cc4ec, fog: 0xbcd4ea, sun: 0xffffff, sunI: 2.6, hemi: 1.1, pos: [-250, 400, 200] };
+const DUSK = { sky: 0xf0a070, fog: 0xd9a27e, sun: 0xffb070, sunI: 2.2, hemi: 0.55, pos: [-500, 90, 150] };
+function applyTime(t) {
+  scene.background = new THREE.Color(t.sky);
+  scene.fog = new THREE.Fog(t.fog, 600, 2600);
+  sun.color.set(t.sun); sun.intensity = t.sunI; hemi.intensity = t.hemi;
+  sun.position.set(...t.pos);
+}
+applyTime(DAY);
+
+// 지면 (샹드마르스 공원 느낌)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0x6f8f4e, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const plaza = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), new THREE.MeshStandardMaterial({ color: 0xcdbf9f, roughness: 1 }));
+plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.05; plaza.receiveShadow = true; scene.add(plaza);
+const mall = new THREE.Mesh(new THREE.PlaneGeometry(90, 900), new THREE.MeshStandardMaterial({ color: 0x86a95d, roughness: 1 }));
+mall.rotation.x = -Math.PI / 2; mall.position.set(0, 0.04, -540); mall.receiveShadow = true; scene.add(mall);
+for (const x of [-60, 60]) {
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(14, 900), plaza.material);
+  path.rotation.x = -Math.PI / 2; path.position.set(x, 0.06, -540); scene.add(path);
+}
+// 가로수
+const treeGeo = new THREE.SphereGeometry(5, 8, 6), treeMat = new THREE.MeshStandardMaterial({ color: 0x3f6a32, roughness: 1 });
+const trees = new THREE.InstancedMesh(treeGeo, treeMat, 120);
+const tm = new THREE.Matrix4(); let ti = 0;
+for (let z = -110; z > -980 && ti < 120; z -= 15) for (const x of [-75, 75]) if (ti < 120) trees.setMatrixAt(ti++, tm.makeTranslation(x, 6, z));
+trees.castShadow = true; scene.add(trees);
+
+// 탑 생성
+const t0 = performance.now();
+const tower = buildEiffelGroup();
+scene.add(tower);
+const tris = tower.children.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+document.getElementById('stats').textContent =
+  `부재 ${tower.userData.beamCount.toLocaleString()}개 · 삼각형 ${Math.round(tris).toLocaleString()}개 · 생성 ${Math.round(performance.now() - t0)}ms`;
+
+// UI
+const $ = (id) => document.getElementById(id);
+$('rotate').onclick = (e) => { controls.autoRotate = !controls.autoRotate; e.target.textContent = controls.autoRotate ? '자동 회전 끄기' : '자동 회전 켜기'; };
+let wire = false;
+$('wire').onclick = () => { wire = !wire; tower.traverse((o) => o.material && (o.material.wireframe = wire)); };
+let dusk = false;
+$('time').onclick = (e) => { dusk = !dusk; applyTime(dusk ? DUSK : DAY); e.target.textContent = dusk ? '한낮' : '해질녘'; };
+$('export').onclick = async () => {
+  const glb = await new GLTFExporter().parseAsync(tower, { binary: true });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })), download: 'eiffel-procedural.glb' });
+  a.click();
+};
+const VIEWS = {
+  far: { pos: [330, 150, 380], target: [0, 120, 0] },
+  base: { pos: [0, 6, 95], target: [0, 45, 0] },
+  top: { pos: [40, 300, 45], target: [0, 285, 0] },
+};
+document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => {
+  const v = VIEWS[b.dataset.view]; camera.position.set(...v.pos); controls.target.set(...v.target);
+});
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+window.__demo = { scene, camera, controls, tower };
+</script>
+</body>
+</html>
