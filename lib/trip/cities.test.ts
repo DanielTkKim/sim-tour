@@ -4,7 +4,7 @@ import { CITIES, getCity } from "./cities";
 import { destinationOf, flightKm, getOrigin, originsFor } from "./origins";
 import { DEFAULT_INPUT, buildPlan, validateTripInput, type TripInput } from "./plan";
 import { PLACES, placesOf, toLocal } from "./places";
-import { LANDMARK_HEIGHT, STAND_OFF } from "./world";
+import { heightOf, standOffOf } from "./world";
 
 const input = (city: string, over: Partial<TripInput> = {}): TripInput => ({
   ...DEFAULT_INPUT,
@@ -41,8 +41,8 @@ describe("도시", () => {
   it("장소 id는 도시를 가로질러 겹치지 않고 모두 장면용 크기 정보가 있다", () => {
     expect(new Set(PLACES.map((p) => p.id)).size).toBe(PLACES.length);
     for (const p of PLACES) {
-      expect(STAND_OFF[p.id], p.id).toBeGreaterThan(0);
-      expect(LANDMARK_HEIGHT[p.id], p.id).toBeGreaterThan(0);
+      expect(standOffOf(p), p.id).toBeGreaterThan(0);
+      expect(heightOf(p), p.id).toBeGreaterThan(0);
     }
   });
 

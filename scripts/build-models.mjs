@@ -706,6 +706,90 @@ function asakusabay() {
   return p.toGroup("asakusabay");
 }
 
+
+// ---------- 음식점과 박물관 공용 모델 ----------
+function awningShop(name, wall, awning, roof, opts = {}) {
+  const p = new Part();
+  const { w = 18, d = 12, h = 8, signColor = 0xf5e8c0 } = opts;
+  p.box(w, h, d, wall, { y: h / 2 });
+  p.box(w + 0.6, 0.8, d + 0.6, roof, { y: h + 0.4 });
+  p.box(w - 2, 0.2, 0.2, roof, { y: h + 1 });
+  for (let i = 0; i < 6; i++) p.box(w / 6, 0.5, 4, i % 2 ? 0xf2efe6 : awning, { x: -w / 2 + w / 12 + (i * w) / 6, y: 5.2, z: d / 2 + 1.8, rx: 0.3 });
+  p.box(w * 0.6, 2.2, 0.4, signColor, { y: 7, z: d / 2 + 0.2, emissive: 1 });
+  p.box(3.4, 4.6, 0.3, 0x4a3426, { x: -w / 4, y: 2.3, z: d / 2 + 0.05 });
+  p.box(w * 0.4, 3.2, 0.3, GLASS, { x: w / 5, y: 3.4, z: d / 2 + 0.05, metal: 0.4, rough: 0.15 });
+  for (const x of [-w / 3, w / 3]) { p.cyl(0.9, 0.9, 0.8, 0x3a3a3a, { x, z: d / 2 + 4, y: 0.9 }, 8); p.cyl(0.14, 0.14, 0.9, 0x3a3a3a, { x, z: d / 2 + 4, y: 0.45 }, 6); }
+  p.box(w + 6, 0.3, d + 8, 0xb8a98a, { y: 0.15, z: 2 });
+  return p.toGroup(name);
+}
+function bistro() { return awningShop("bistro", 0xe6d8b8, 0x2f6a4f, 0x4b5a66); }
+function cafe() { return awningShop("cafe", 0xe9cfa0, 0xc2412b, 0x6a4a3a, { w: 14, d: 10, h: 7 }); }
+function pub() { return awningShop("pub", 0x7a3a2e, 0x1f3a2a, 0x2f3a36, { w: 20, d: 12, h: 9, signColor: 0xe8c660 }); }
+function trattoria() { return awningShop("trattoria", 0xe0a85a, 0xb8352a, 0x9a4a32, { w: 18, d: 12, h: 9, signColor: 0xf5ecd0 }); }
+function sushi() {
+  const p = new Part();
+  p.box(16, 7, 11, 0xf0ece4, { y: 3.5 });
+  p.box(18, 1, 13, 0x3d4752, { y: 7.5 });
+  p.add(new THREE.ConeGeometry(11, 3, 4), 0x2f3841, { y: 9.5, ry: Math.PI / 4, sz: 0.8 });
+  p.box(16, 3, 0.4, 0xc7382b, { y: 5.6, z: 5.8 });
+  p.box(10, 4, 0.3, 0x2a2420, { x: -2, y: 2.4, z: 5.55 });
+  for (const x of [-6, 6]) p.cyl(0.9, 0.9, 1.4, 0xf2e6c8, { x, y: 5.8, z: 7 }, 10);
+  p.box(8, 0.3, 0.3, 0x2a2420, { x: 0, y: 5.2, z: 6.4 });
+  for (const [x, c] of [[-4, 0xe0334b], [0, 0xf0b429], [4, 0xe0334b]]) p.box(2, 3.2, 0.4, c, { x, y: 7, z: 6.4, emissive: 1 });
+  p.box(20, 0.3, 17, 0xb8a98a, { y: 0.15, z: 1 });
+  return p.toGroup("sushi");
+}
+function market() {
+  const p = new Part();
+  p.box(40, 0.4, 28, 0xb8a98a, { y: 0.2 });
+  const cols = [0xe0334b, 0x2f9bd8, 0xf0b429, 0x41b883, 0xe6821e];
+  for (let i = 0; i < 5; i++) { const x = -16 + i * 8; p.box(6.4, 0.5, 6, cols[i], { x, y: 5.4, z: -6, rx: 0.15 }); for (const dx of [-3, 3]) p.cyl(0.18, 0.18, 5, 0x5a4636, { x: x + dx, y: 2.7, z: -9 }, 6); p.box(6, 1.6, 3, 0x7a5a3a, { x, y: 1.1, z: -6 }); for (let k = 0; k < 3; k++) p.sph(0.6, [0xe0334b, 0x41b883, 0xf0b429][k], { x: x - 1.8 + k * 1.8, y: 2.2, z: -6 }, 8, 6); }
+  for (let i = 0; i < 4; i++) { const x = -12 + i * 8; p.box(6.4, 0.5, 6, cols[(i + 2) % 5], { x, y: 5.4, z: 8, rx: -0.15 }); p.box(6, 1.6, 3, 0x7a5a3a, { x, y: 1.1, z: 8 }); for (const dx of [-3, 3]) p.cyl(0.18, 0.18, 5, 0x5a4636, { x: x + dx, y: 2.7, z: 11 }, 6); }
+  return p.toGroup("market");
+}
+function museumClassic() {
+  const p = new Part();
+  p.box(34, 11, 16, 0xe6dcc2, { y: 5.5 });
+  p.box(35, 1.2, 17, STONE2, { y: 11.6 });
+  p.add(new THREE.ConeGeometry(10, 3.4, 3), STONE2, { y: 14, z: 8.6, rx: Math.PI / 2, sz: 0.4, sx: 1.6 });
+  for (let i = -4; i <= 4; i++) p.cyl(0.8, 0.8, 10, 0xf3ecd8, { x: i * 3.2, y: 5.2, z: 8.8 }, 10);
+  p.box(36, 0.8, 4, STONE2, { y: 0.4, z: 12 });
+  p.box(6, 6, 0.4, 0x3a342c, { y: 3.2, z: 8.1 });
+  return p.toGroup("museum-classic");
+}
+function museumWing() {
+  const p = new Part();
+  p.box(40, 9, 12, 0xd9c8a4, { y: 4.5, z: -6 });
+  for (const x of [-16, 16]) p.box(10, 12, 18, 0xd9c8a4, { x, y: 6, z: 0 });
+  p.box(40.6, 1, 12.6, STONE2, { y: 9.5, z: -6 });
+  for (const x of [-16, 16]) p.add(new THREE.ConeGeometry(8, 3.6, 4), 0x56606a, { x, y: 13.8, z: 0, ry: Math.PI / 4 });
+  for (let i = -5; i <= 5; i++) p.box(1.2, 4, 0.4, 0x4a4a4a, { x: i * 3 , y: 5, z: 0.3 });
+  p.box(8, 5, 0.4, 0x3a342c, { y: 2.6, z: 0.1 });
+  p.box(42, 0.4, 24, 0xb8a98a, { y: 0.2, z: 2 });
+  return p.toGroup("museum-wing");
+}
+function museumModern() {
+  const p = new Part();
+  p.box(28, 8, 18, 0xe9ecee, { y: 4, x: -4 });
+  p.box(18, 8, 14, 0x9fb4c2, { y: 12, x: 4, z: 2, metal: 0.4, rough: 0.2 });
+  p.box(14, 5, 12, 0x4a5662, { y: 18.5, x: 8, z: 4 });
+  for (let y = 2; y < 9; y += 3) p.box(28.2, 1.4, 18.2, 0x3b4a5a, { y, x: -4, metal: 0.4, rough: 0.2 });
+  p.box(8, 0.8, 8, 0xf0b429, { x: 14, y: 0.4, z: 12 });
+  p.box(34, 0.4, 26, 0xb8a98a, { y: 0.2, z: 2 });
+  return p.toGroup("museum-modern");
+}
+function museumDome() {
+  const p = new Part();
+  p.box(32, 9, 18, 0xe9dcc0, { y: 4.5 });
+  p.cyl(8, 8.4, 6, 0xe9dcc0, { y: 12, z: 0 }, 20);
+  p.sph(8.2, 0x7c9aa0, { y: 15, sy: 0.85, metal: 0.4, rough: 0.4 }, 20, 12);
+  p.cyl(1, 1, 3, 0xe9dcc0, { y: 21 }, 8);
+  for (const x of [-12, 12]) p.box(7, 13, 7, 0xe3d4b2, { x, y: 6.5, z: 5 });
+  for (let i = -4; i <= 4; i++) p.cyl(0.6, 0.6, 7, 0xf3ecd8, { x: i * 2.6, y: 3.8, z: 9.6 }, 8);
+  p.box(34, 0.4, 28, 0xb8a98a, { y: 0.2, z: 3 });
+  return p.toGroup("museum-dome");
+}
+
 // ---------- 건물 3종 ----------
 function building(name, w, d, h, wall, roof) {
   const p = new Part();
@@ -799,6 +883,16 @@ await save("akiba.glb", akiba());
 await save("tsukiji.glb", tsukiji());
 await save("rainbow.glb", rainbow());
 await save("asakusabay.glb", asakusabay());
+await save("bistro.glb", bistro());
+await save("cafe.glb", cafe());
+await save("pub.glb", pub());
+await save("trattoria.glb", trattoria());
+await save("sushi.glb", sushi());
+await save("market.glb", market());
+await save("museum-classic.glb", museumClassic());
+await save("museum-wing.glb", museumWing());
+await save("museum-modern.glb", museumModern());
+await save("museum-dome.glb", museumDome());
 await save("buildings.glb", building("b0", 16, 11, 14, 0xe3d6bb, SLATE), building("b1", 22, 12, 17, 0xd9c8a4, 0x56606a), building("b2", 13, 10, 12, 0xeadfc8, 0x4b5a66));
 await save("trees.glb", tree("t0", 0xb8301c, 3), tree("t1", 0xd8591a, 5), tree("t2", 0xe6a728, 7), tree("t3", 0x7a9a2e, 9));
 await save("props.glb", lantern(), bench());

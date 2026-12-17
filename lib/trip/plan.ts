@@ -1,6 +1,6 @@
 import { CITIES, getCity } from "./cities";
 import { originsFor } from "./origins";
-import { MODES, placesOf, toLocalOf, type ModeId, type Place } from "./places";
+import { MODES, placesOf, toLocalOf, type PlaceCategory, type ModeId, type Place } from "./places";
 
 export interface TripInput {
   startDate: string;
@@ -55,12 +55,36 @@ export const MAX_PARTY = 8;
 const CHILD_RATE = 0.5;
 const DAY_START_MIN = 9 * 60;
 
+const PER_DAY = 4;
+const DAY_SLOTS: PlaceCategory[] = ["landmark", "museum", "restaurant", "landmark"];
+
+/** 일수에 맞춘 추천 장소: 하루 4곳(랜드마크, 박물관, 점심 음식점, 랜드마크), 장소가 모자라면 있는 만큼 */
+export function recommendPlaceIds(cityId: string, dayCount: number): string[] {
+  const city = getCity(cityId);
+  const rank = (id: string) => { const i = city.defaultPlaceIds.indexOf(id); return i < 0 ? 999 : i; };
+  const pools = new Map<PlaceCategory, string[]>();
+  for (const cat of ["landmark", "museum", "restaurant"] as PlaceCategory[]) {
+    pools.set(cat, placesOf(cityId).filter((p) => p.category === cat).map((p) => p.id).sort((a, b) => rank(a) - rank(b)));
+  }
+  const total = Math.min(placesOf(cityId).length, Math.max(1, dayCount) * PER_DAY);
+  const out: string[] = [];
+  for (let d = 0; d < dayCount && out.length < total; d++) {
+    for (const slot of DAY_SLOTS) {
+      if (out.length >= total) break;
+      const order: PlaceCategory[] = [slot, "landmark", "museum", "restaurant"];
+      const cat = order.find((c) => pools.get(c)!.length > 0);
+      if (cat) out.push(pools.get(cat)!.shift()!);
+    }
+  }
+  return out;
+}
+
 export const DEFAULT_INPUT: TripInput = {
   startDate: "2026-12-20",
   endDate: "2026-12-21",
   adults: 2,
   children: 2,
-  placeIds: [...getCity("paris").defaultPlaceIds],
+  placeIds: recommendPlaceIds("paris", 2),
   city: "paris",
   origin: "icn",
 };
@@ -122,11 +146,28 @@ function fareEur(mode: ModeId, adults: number, children: number, km: number): nu
 const addDays = (date: string, days: number) =>
   new Date(parseDay(date) + days * 864e5).toISOString().slice(0, 10);
 
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/** 날짜를 바꾼다. 장소가 아직 추천 그대로이면 새 일수에 맞춰 추천을 다시 만든다 */
+export function withDates(input: TripInput, patch: Partial<Pick<TripInput, "startDate" | "endDate">>): TripInput {
+  const next = { ...input, ...patch };
+  const before = nightsBetween(input.startDate, input.endDate);
+  const after = nightsBetween(next.startDate, next.endDate);
+  const valid = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_NIGHTS;
+  if (valid(before) && valid(after) && before !== after && sameSet(input.placeIds, recommendPlaceIds(input.city, before + 1))) {
+    next.placeIds = recommendPlaceIds(input.city, after + 1);
+  }
+  return next;
+}
+
 export function buildPlan(input: TripInput): TripPlan {
   const nights = nightsBetween(input.startDate, input.endDate);
   const dayCount = nights + 1;
-  const chosen = placesOf(input.city).filter((p) => input.placeIds.includes(p.id));
-  const perDay = Math.max(1, Math.ceil(chosen.length / dayCount));
+  const cityPlaces = placesOf(input.city);
+  // 고른 순서대로 일정에 넣고, 날마다 고르게 나눈다(앞쪽 날이 1곳씩 더 가질 수 있다)
+  const chosen = [...new Set(input.placeIds)].map((id) => cityPlaces.find((p) => p.id === id)).filter((p): p is Place => !!p);
+  const base = Math.floor(chosen.length / dayCount);
+  const extra = chosen.length % dayCount;
 
   const days: PlanDay[] = [];
   for (let d = 0; d < dayCount; d++) {
@@ -134,7 +175,9 @@ export function buildPlan(input: TripInput): TripPlan {
     let clock = DAY_START_MIN;
     let cost = 0;
     let prev: Place | null = null;
-    for (const place of chosen.slice(d * perDay, d * perDay + perDay)) {
+    const from = d * base + Math.min(d, extra);
+    const to = from + base + (d < extra ? 1 : 0);
+    for (const place of chosen.slice(from, to)) {
       let move: Leg | null = null;
       if (prev) {
         const a = toLocalOf(prev);

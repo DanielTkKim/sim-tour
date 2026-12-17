@@ -1,4 +1,4 @@
-import { toLocalOf, type Place } from "./places";
+import { modelOf, toLocalOf, type Place } from "./places";
 import type { SimState, Timeline } from "./timeline";
 
 /** 장면 1단위가 실제 몇 m인지. 거리를 이만큼 줄여서 놓는다 */
@@ -25,6 +25,18 @@ export const LANDMARK_HEIGHT: Record<string, number> = {
   castel: 26, navona: 22, circus: 8, vittoriano: 34, borghese: 12, trastevere: 14,
   tokyost: 18, ueno: 14, akiba: 24, tsukiji: 12, rainbow: 40, asakusabay: 70,
 };
+
+/** 음식점과 박물관 모델 종류별 크기(장면 단위) */
+const MODEL_SIZE: Record<string, { standOff: number; height: number }> = {
+  bistro: { standOff: 22, height: 9 }, cafe: { standOff: 20, height: 8 }, pub: { standOff: 22, height: 10 },
+  market: { standOff: 28, height: 10 }, trattoria: { standOff: 22, height: 10 }, sushi: { standOff: 20, height: 9 },
+  "museum-classic": { standOff: 34, height: 16 }, "museum-wing": { standOff: 36, height: 16 },
+  "museum-modern": { standOff: 34, height: 18 }, "museum-dome": { standOff: 34, height: 20 },
+};
+/** 장소 앞에 서는 거리(장면 단위) */
+export const standOffOf = (p: Pick<Place, "id" | "model">): number => STAND_OFF[p.id] ?? MODEL_SIZE[modelOf(p)]?.standOff ?? 36;
+/** 모델의 대략 높이(장면 단위) */
+export const heightOf = (p: Pick<Place, "id" | "model">): number => LANDMARK_HEIGHT[p.id] ?? MODEL_SIZE[modelOf(p)]?.height ?? 24;
 
 export interface Vec2 { x: number; z: number }
 /** yaw: 진행 방향 (sin yaw, cos yaw)가 (x, z) 방향이다 */
@@ -58,7 +70,7 @@ export function buildStops(timeline: Timeline): SegmentStops[] {
       dx /= len;
       dz /= len;
     }
-    const so = STAND_OFF[seg.to.id] ?? 36;
+    const so = standOffOf(seg.to);
     const stand: Stand = { x: c.x - dx * so, z: c.z - dz * so, yaw: yawOf(dx, dz) };
     stops[i] = { from: stand, to: stand };
     prev = stand;

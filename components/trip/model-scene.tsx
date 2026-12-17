@@ -6,10 +6,10 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { MODES, type ModeId, type Place } from "@/lib/trip/places";
+import { MODES, modelOf, type ModeId, type Place } from "@/lib/trip/places";
 import type { SimState, Timeline } from "@/lib/trip/timeline";
 import {
-  LANDMARK_HEIGHT, REAL_M_PER_WORLD, STAND_OFF, buildStops, partyMembers, poseAt, toWorld,
+  REAL_M_PER_WORLD, buildStops, heightOf, standOffOf, partyMembers, poseAt, toWorld,
   type Vec2,
 } from "@/lib/trip/world";
 
@@ -320,7 +320,7 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
     // ---- 모델 불러오기와 장면 만들기 ----
     const loader = new GLTFLoader();
     const load = (name: string) => loader.loadAsync(`${MODEL_BASE}${name}.glb`).then((g) => g.scene);
-    const names = ["character", "buildings", "trees", "props", ...places.map((p) => p.id)];
+    const names = [...new Set(["character", "buildings", "trees", "props", ...places.map((p) => modelOf(p))])];
 
     interface Member { root: THREE.Object3D; limbs: Record<string, THREE.Object3D | undefined>; spec: ReturnType<typeof partyMembers>[number]; phase: number }
     const members: Member[] = [];
@@ -338,7 +338,15 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
 
     Promise.all(names.map(load)).then((loaded) => {
       if (disposed) return;
-      const by = Object.fromEntries(names.map((n, i) => [n, loaded[i]])) as Record<string, THREE.Object3D>;
+      const models = Object.fromEntries(names.map((n, i) => [n, loaded[i]])) as Record<string, THREE.Object3D>;
+      // 같은 모델을 여러 장소가 쓰면 복제해서 쓴다
+      const usedModels = new Set<string>();
+      const by: Record<string, THREE.Object3D> = { ...models };
+      for (const p of places) {
+        const m = modelOf(p);
+        by[p.id] = usedModels.has(m) ? models[m].clone(true) : models[m];
+        usedModels.add(m);
+      }
 
       // 지면
       const grass = canvasTexture(1024, 1024, (g) => {
@@ -415,12 +423,12 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
         shadowAll(model);
         scene.add(model);
         landmarks.push(model);
-        const plaza = new THREE.Mesh(new THREE.CircleGeometry((STAND_OFF[p.id] ?? 36) * 1.1, 40), new THREE.MeshStandardMaterial({ color: 0xb8a98a, roughness: 0.95 }));
+        const plaza = new THREE.Mesh(new THREE.CircleGeometry(standOffOf(p) * 1.1, 40), new THREE.MeshStandardMaterial({ color: 0xb8a98a, roughness: 0.95 }));
         plaza.rotation.x = -Math.PI / 2; plaza.position.set(c.x, 0.03, c.z); plaza.receiveShadow = true;
         scene.add(plaza);
         const lab = labelSprite();
         lab.set(`${order.get(p.id)}. ${p.name}`);
-        lab.sprite.position.set(c.x, (LANDMARK_HEIGHT[p.id] ?? 24) + 6, c.z);
+        lab.sprite.position.set(c.x, heightOf(p) + 6, c.z);
         scene.add(lab.sprite);
         labels.set(p.id, lab);
       }
@@ -625,8 +633,8 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
         // 카메라
         if (first) {
           const baseYaw = pose.yaw;
-          const H = LANDMARK_HEIGHT[seg.to.id] ?? 24;
-          const so = STAND_OFF[seg.to.id] ?? 36;
+          const H = heightOf(seg.to);
+          const so = standOffOf(seg.to);
           const targetPitch = seg.kind === "stay" ? Math.min((28 * Math.PI) / 180, Math.atan2(H * 0.5, so)) : 0.03;
           pitch1 = damp(pitch1, targetPitch, 3, dt);
           const bob = mode === "walk" || mode === "bike" ? Math.sin(walkPhase * (mode === "bike" ? 0.5 : 1)) * 0.035 * swing : 0;

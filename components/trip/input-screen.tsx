@@ -10,10 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEur } from "@/lib/trip/format";
-import { MAX_PARTY, nightsBetween, validateTripInput, type TripInput } from "@/lib/trip/plan";
+import { MAX_PARTY, nightsBetween, recommendPlaceIds, validateTripInput, withDates, type TripInput } from "@/lib/trip/plan";
 import { CITIES, getCity } from "@/lib/trip/cities";
 import { originsFor } from "@/lib/trip/origins";
-import { placesOf } from "@/lib/trip/places";
+import { CATEGORY_LABEL, placesOf, type PlaceCategory } from "@/lib/trip/places";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Props {
   value: TripInput;
@@ -35,6 +36,8 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
   );
 }
 
+const CATEGORIES: PlaceCategory[] = ["landmark", "restaurant", "museum"];
+
 export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
   const [touched, setTouched] = useState(false);
   const validation = validateTripInput(value);
@@ -47,7 +50,8 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
   const changeCity = (id: string) => {
     if (id === value.city) return;
     const origin = originsFor(id).some((o) => o.id === value.origin) ? value.origin : originsFor(id)[0].id;
-    set({ city: id, origin, placeIds: [...getCity(id).defaultPlaceIds] });
+    const n = nightsBetween(value.startDate, value.endDate);
+    set({ city: id, origin, placeIds: recommendPlaceIds(id, Number.isInteger(n) && n >= 1 ? n + 1 : 2) });
   };
   const togglePlace = (id: string, on: boolean) =>
     set({ placeIds: on ? [...value.placeIds, id] : value.placeIds.filter((x) => x !== id) });
@@ -96,11 +100,11 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="start">출발일</Label>
-              <Input id="start" type="date" value={value.startDate} onChange={(e) => set({ startDate: e.target.value })} />
+              <Input id="start" type="date" value={value.startDate} onChange={(e) => onChange(withDates(value, { startDate: e.target.value }))} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="end">귀국일</Label>
-              <Input id="end" type="date" value={value.endDate} onChange={(e) => set({ endDate: e.target.value })} />
+              <Input id="end" type="date" value={value.endDate} onChange={(e) => onChange(withDates(value, { endDate: e.target.value }))} />
             </div>
           </div>
           <div className="flex flex-wrap gap-6">
@@ -132,15 +136,38 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
           {candidates.length > 0 && (
             <div className="mt-4 grid gap-2">
               <span className="text-sm font-medium">장소 추가</span>
-              <ul className="flex flex-wrap gap-2" aria-label="추가할 수 있는 장소">
-                {candidates.map((p) => (
-                  <li key={p.id}>
-                    <Button type="button" variant="outline" size="sm" aria-label={`${p.name} 추가`} onClick={() => togglePlace(p.id, true)}>
-                      ＋ {p.name}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
+              <Tabs defaultValue="landmark">
+                <TabsList>
+                  {CATEGORIES.map((c) => (
+                    <TabsTrigger key={c} value={c}>{CATEGORY_LABEL[c]} {candidates.filter((p) => p.category === c).length}</TabsTrigger>
+                  ))}
+                </TabsList>
+                {CATEGORIES.map((c) => {
+                  const list = candidates.filter((p) => p.category === c);
+                  return (
+                    <TabsContent key={c} value={c} className="pt-2">
+                      {list.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">추가할 수 있는 {CATEGORY_LABEL[c]}가 더 없습니다.</p>
+                      ) : (
+                        <ul className="grid gap-2 sm:grid-cols-2" aria-label={`추가할 수 있는 ${CATEGORY_LABEL[c]}`}>
+                          {list.map((p) => (
+                            <li key={p.id}>
+                              <Button type="button" variant="outline" className="h-auto w-full justify-between gap-3 whitespace-normal py-2 text-left" aria-label={`${p.name} 추가`} onClick={() => togglePlace(p.id, true)}>
+                                <span className="grid gap-0.5">
+                                  <span className="font-semibold">{p.name}</span>
+                                  <span className="text-xs font-normal text-muted-foreground">{p.note} · {p.priceEur ? `${p.category === "restaurant" ? "1인 약" : "입장"} ${formatEur(p.priceEur)}` : "무료"}</span>
+                                </span>
+                                <span aria-hidden>＋</span>
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </TabsContent>
+                  );
+                })}
+              </Tabs>
+              <p className="text-xs text-muted-foreground">음식점과 박물관은 널리 알려진 인기 장소를 예시로 고른 것이며, 평점과 요금은 실시간 정보가 아닙니다.</p>
             </div>
           )}
         </CardContent>

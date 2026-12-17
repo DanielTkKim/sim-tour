@@ -81,14 +81,3 @@ describe("동행자 배치", () => {
     expect(m.slice(1).every((x) => x.back > 0 && Math.abs(x.side) > 0)).toBe(true);
   });
 });
-
-describe("장소 후보의 장면 정보", () => {
-  it("모든 후보에 장면용 크기 정보가 있다", async () => {
-    const { PLACES } = await import("./places");
-    const { STAND_OFF, LANDMARK_HEIGHT } = await import("./world");
-    for (const p of PLACES) {
-      expect(STAND_OFF[p.id], p.id).toBeGreaterThan(0);
-      expect(LANDMARK_HEIGHT[p.id], p.id).toBeGreaterThan(0);
-    }
-  });
-});
