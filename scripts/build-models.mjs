@@ -690,7 +690,7 @@ function rainbow() {
   for (const x of [-28, 28]) { p.box(2.2, 36, 2.2, white, { x: x, y: 18, z: -3 }); p.box(2.2, 36, 2.2, white, { x: x, y: 18, z: 3 }); p.box(2.4, 1.4, 8, white, { x, y: 24 }); p.box(2.4, 1.4, 8, white, { x, y: 34 }); }
   p.box(90, 1.6, 9, 0x9aa4ae, { y: 12 });
   p.box(90, 0.5, 0.5, 0xd24a3a, { y: 13.6, z: -4.2 }); p.box(90, 0.5, 0.5, 0x2f9bd8, { y: 13.6, z: 4.2 });
-  for (let i = 0; i <= 18; i++) { const x = -45 + i * 5; const side = x < -28 ? -28 : x > 28 ? 28 : x; const yTop = 36 - (Math.abs(x) < 28 ? Math.pow(x / 28, 2) * 10 : 0) * 0 - 0; for (const z of [-3, 3]) p.beam(new THREE.Vector3(side, Math.abs(x) <= 28 ? 34 - Math.pow(x / 28, 2) * 6 : 34, z), new THREE.Vector3(x, 12.8, z * 1.2), 0.12, 0xdcdcd8); }
+  for (let i = 0; i <= 18; i++) { const x = -45 + i * 5; const side = x < -28 ? -28 : x > 28 ? 28 : x; for (const z of [-3, 3]) p.beam(new THREE.Vector3(side, Math.abs(x) <= 28 ? 34 - Math.pow(x / 28, 2) * 6 : 34, z), new THREE.Vector3(x, 12.8, z * 1.2), 0.12, 0xdcdcd8); }
   p.box(96, 0.4, 14, 0x2a2e34, { y: 0.2 });
   return p.toGroup("rainbow");
 }
