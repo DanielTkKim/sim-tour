@@ -14,12 +14,21 @@ describe("TripApp 입력 → 계획 흐름", () => {
 
   it("장소를 모두 해제하면 사유를 보여 주고 계획을 만들지 않습니다", () => {
     render(<TripApp />);
-    for (const box of screen.getAllByRole("checkbox")) {
-      if (box.getAttribute("aria-checked") === "true") fireEvent.click(box);
-    }
+    for (const btn of screen.getAllByRole("button", { name: /삭제$/ })) fireEvent.click(btn);
     fireEvent.click(screen.getByRole("button", { name: "계획 만들기" }));
     expect(screen.getAllByText(/장소/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /3D로 재생/ })).toBeNull();
+  });
+
+  it("선택한 장소를 삭제하면 추가 후보로 돌아가고 다시 추가할 수 있습니다", () => {
+    render(<TripApp />);
+    expect(screen.queryByRole("button", { name: "에펠탑 추가" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "에펠탑 삭제" }));
+    expect(screen.queryByRole("button", { name: "에펠탑 삭제" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "에펠탑 추가" }));
+    expect(screen.getByRole("button", { name: "에펠탑 삭제" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "팡테옹 추가" }));
+    expect(screen.getByRole("button", { name: "팡테옹 삭제" })).toBeTruthy();
   });
 
   it("계획 만들기를 누르면 일정과 재생 버튼이 나타납니다", async () => {

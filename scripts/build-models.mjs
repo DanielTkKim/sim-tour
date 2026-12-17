@@ -217,6 +217,73 @@ function defense() {
   return p.toGroup("defense");
 }
 
+function concorde() {
+  const p = new Part();
+  p.cyl(24, 24, 1, 0xb8a98a, { y: 0.5 }, 28);
+  p.box(5, 3, 5, STONE2, { y: 2.5 });
+  p.add(new THREE.CylinderGeometry(1.1, 1.8, 18, 4), 0xcbb98f, { y: 12, ry: Math.PI / 4 });
+  p.add(new THREE.ConeGeometry(1.1, 2.6, 4), GOLD, { y: 22.3, ry: Math.PI / 4, metal: 0.6, rough: 0.3 });
+  for (const a of [0, 1, 2, 3, 4, 5]) { const r = 14, t = (a / 6) * Math.PI * 2; p.cyl(0.5, 0.5, 6, IRON, { x: Math.cos(t) * r, z: Math.sin(t) * r, y: 3 }, 8); p.sph(0.9, GOLD, { x: Math.cos(t) * r, z: Math.sin(t) * r, y: 6.2, emissive: 1 }); }
+  return p.toGroup("concorde");
+}
+
+function pompidou() {
+  const p = new Part();
+  p.box(44, 18, 16, 0xdfe3e6, { y: 9 });
+  for (let i = -5; i <= 5; i++) p.box(0.6, 18, 0.6, 0xd24a3a, { x: i * 4, y: 9, z: 8.4 });
+  for (let y = 3; y < 18; y += 5) p.box(44, 0.8, 0.8, 0x2f6fb5, { y, z: 8.6 });
+  p.cyl(1.2, 1.2, 16, 0xe8c230, { x: -23, y: 8, z: 4 }, 10);
+  p.box(10, 5, 3, 0x2f9a66, { x: 24, y: 14, z: 3 });
+  p.box(46, 1, 20, STONE2, { y: 0.5 });
+  return p.toGroup("pompidou");
+}
+
+function pantheon() {
+  const p = new Part();
+  p.box(26, 18, 22, STONE, { y: 9 });
+  p.box(26, 2, 4, STONE2, { y: 19, z: 10 });
+  p.add(new THREE.ConeGeometry(14, 4, 3, 1), STONE2, { y: 22, z: 9.5, rx: Math.PI / 2, ry: 0, sz: 0.5, sx: 1.8 });
+  for (let i = -3; i <= 3; i++) p.cyl(0.9, 0.9, 16, 0xf0e6cf, { x: i * 3.4, y: 8, z: 11.5 }, 10);
+  p.cyl(7, 7.5, 8, STONE, { y: 22 }, 18);
+  p.sph(7.5, 0x8a9aa6, { y: 26, sy: 0.9, metal: 0.4, rough: 0.5 }, 22, 12);
+  p.cyl(1.5, 1.5, 3, STONE2, { y: 33 }, 8);
+  p.box(30, 1, 28, STONE2, { y: 0.5 });
+  return p.toGroup("pantheon");
+}
+
+function luxem() {
+  const p = new Part();
+  p.cyl(26, 26, 0.4, 0x6f9a3c, { y: 0.2, rough: 1 }, 32);
+  p.cyl(8, 8, 0.7, 0x4a8fb5, { y: 0.45, metal: 0.3, rough: 0.2 }, 24);
+  p.cyl(8.8, 8.8, 0.9, STONE2, { y: 0.4 }, 24);
+  p.box(18, 10, 8, STONE, { y: 5, z: -18 });
+  p.sph(4.5, 0x6a7a86, { y: 11, z: -18, sy: 0.7 }, 16, 8);
+  for (const x of [-13, 13]) for (const z of [-4, 6]) { p.cyl(0.35, 0.35, 3, 0x7a5a3a, { x, z, y: 1.5 }, 6); p.sph(2.2, 0x4f8a35, { x, z, y: 4.2 }, 8, 6); }
+  for (const x of [-12, 12]) p.box(0.5, 0.2, 14, 0xd7c9a6, { x, y: 0.5 });
+  return p.toGroup("luxem");
+}
+
+function montparn() {
+  const p = new Part();
+  p.box(22, 4, 16, 0x39404a, { y: 2 });
+  p.box(16, 56, 12, 0x2b323c, { y: 32, metal: 0.3, rough: 0.35 });
+  p.box(16.4, 2.2, 12.4, 0x1f252d, { y: 58 });
+  for (let y = 8; y < 56; y += 4) p.box(16.6, 1.2, 12.6, 0x6d88a0, { y, metal: 0.5, rough: 0.15 });
+  p.box(8, 2, 8, 0x1f252d, { y: 60 });
+  return p.toGroup("montparn");
+}
+
+function grandpal() {
+  const p = new Part();
+  p.box(44, 12, 18, STONE, { y: 6 });
+  p.box(46, 1.4, 19, STONE2, { y: 12.4 });
+  p.box(22, 9, 16, GLASS, { y: 17, metal: 0.4, rough: 0.12 });
+  p.add(new THREE.CylinderGeometry(11, 11, 16, 20, 1, false, 0, Math.PI), GLASS, { y: 21.5, rx: Math.PI / 2, metal: 0.4, rough: 0.12 });
+  for (let i = -8; i <= 8; i++) p.box(0.7, 9, 0.7, 0x3a4a56, { x: i * 2.4, y: 7, z: 9.4 });
+  for (const x of [-20, 20]) p.box(3, 3, 3, GOLD, { x, y: 14.2, metal: 0.6, rough: 0.3 });
+  return p.toGroup("grandpal");
+}
+
 // ---------- 건물 3종 ----------
 function building(name, w, d, h, wall, roof) {
   const p = new Part();
@@ -268,6 +335,12 @@ await save("arc.glb", arc());
 await save("opera.glb", opera());
 await save("montm.glb", montm());
 await save("defense.glb", defense());
+await save("concorde.glb", concorde());
+await save("pompidou.glb", pompidou());
+await save("pantheon.glb", pantheon());
+await save("luxem.glb", luxem());
+await save("montparn.glb", montparn());
+await save("grandpal.glb", grandpal());
 await save("buildings.glb", building("b0", 16, 11, 14, 0xe3d6bb, SLATE), building("b1", 22, 12, 17, 0xd9c8a4, 0x56606a), building("b2", 13, 10, 12, 0xeadfc8, 0x4b5a66));
 await save("trees.glb", tree("t0", 0xb8301c, 3), tree("t1", 0xd8591a, 5), tree("t2", 0xe6a728, 7), tree("t3", 0x7a9a2e, 9));
 await save("props.glb", lantern(), bench());

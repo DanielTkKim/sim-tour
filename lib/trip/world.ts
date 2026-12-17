@@ -6,10 +6,12 @@ export const REAL_M_PER_WORLD = 20;
 /** 랜드마크 앞에 서는 거리(장면 단위). 랜드마크 모델 크기에 맞춘다 */
 export const STAND_OFF: Record<string, number> = {
   eiffel: 46, louvre: 38, orsay: 30, notre: 34, arc: 30, opera: 28, montm: 40, defense: 52,
+  concorde: 26, pompidou: 32, pantheon: 30, luxem: 36, montparn: 34, grandpal: 34,
 };
 /** 랜드마크 모델의 대략 높이(장면 단위). 1인칭 올려다보는 각을 정한다 */
 export const LANDMARK_HEIGHT: Record<string, number> = {
   eiffel: 120, louvre: 16, orsay: 18, notre: 34, arc: 26, opera: 28, montm: 30, defense: 40,
+  concorde: 22, pompidou: 18, pantheon: 32, luxem: 12, montparn: 60, grandpal: 20,
 };
 
 export interface Vec2 { x: number; z: number }

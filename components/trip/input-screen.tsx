@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -40,6 +39,8 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
   const validation = validateTripInput(value);
   const nights = nightsBetween(value.startDate, value.endDate);
   const set = (patch: Partial<TripInput>) => onChange({ ...value, ...patch });
+  const chosen = PLACES.filter((p) => value.placeIds.includes(p.id));
+  const candidates = PLACES.filter((p) => !value.placeIds.includes(p.id));
   const togglePlace = (id: string, on: boolean) =>
     set({ placeIds: on ? [...value.placeIds, id] : value.placeIds.filter((x) => x !== id) });
 
@@ -92,24 +93,33 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
           <CardDescription>1곳 이상 고르세요. ({value.placeIds.length}곳 선택)</CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {PLACES.map((p) => {
-              const checked = value.placeIds.includes(p.id);
-              return (
-                <li key={p.id}>
-                  <Label className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 ${checked ? "border-primary bg-accent" : ""}`}>
-                    <Checkbox checked={checked} onCheckedChange={(c) => togglePlace(p.id, c === true)} className="mt-0.5" />
-                    <span className="grid gap-0.5">
-                      <span className="font-semibold">{p.name}</span>
-                      <span className="text-xs font-normal text-muted-foreground">
-                        {p.note} · {p.priceEur ? `입장 ${formatEur(p.priceEur)}` : "무료"}
-                      </span>
-                    </span>
-                  </Label>
-                </li>
-              );
-            })}
+          <ul className="grid gap-2 sm:grid-cols-2" aria-label="선택한 장소">
+            {chosen.map((p) => (
+              <li key={p.id} className="flex items-start justify-between gap-3 rounded-2xl border border-primary bg-accent p-3">
+                <span className="grid gap-0.5">
+                  <span className="font-semibold">{p.name}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {p.note} · {p.priceEur ? `입장 ${formatEur(p.priceEur)}` : "무료"}
+                  </span>
+                </span>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`${p.name} 삭제`} onClick={() => togglePlace(p.id, false)}>✕</Button>
+              </li>
+            ))}
           </ul>
+          {candidates.length > 0 && (
+            <div className="mt-4 grid gap-2">
+              <span className="text-sm font-medium">장소 추가</span>
+              <ul className="flex flex-wrap gap-2" aria-label="추가할 수 있는 장소">
+                {candidates.map((p) => (
+                  <li key={p.id}>
+                    <Button type="button" variant="outline" size="sm" aria-label={`${p.name} 추가`} onClick={() => togglePlace(p.id, true)}>
+                      ＋ {p.name}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </CardContent>
       </Card>
 

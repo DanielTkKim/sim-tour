@@ -1,5 +1,5 @@
 import { ORIGINS } from "./origins";
-import { MODES, PLACES, toLocal, type ModeId, type Place } from "./places";
+import { DEFAULT_PLACE_IDS, MODES, PLACES, toLocal, type ModeId, type Place } from "./places";
 
 export interface TripInput {
   startDate: string;
@@ -54,7 +54,7 @@ export const DEFAULT_INPUT: TripInput = {
   endDate: "2026-12-21",
   adults: 2,
   children: 2,
-  placeIds: PLACES.map((p) => p.id),
+  placeIds: [...DEFAULT_PLACE_IDS],
   origin: "icn",
 };
 

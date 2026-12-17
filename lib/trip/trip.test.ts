@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MODE_IDS, PLACES, getPlace, toGeo, toLocal } from "./places";
+import { DEFAULT_PLACE_IDS, MODE_IDS, PLACES, getPlace, toGeo, toLocal } from "./places";
 import {
   DEFAULT_INPUT,
   buildPlan,
@@ -11,11 +11,36 @@ import {
 } from "./plan";
 import { advance, buildTimeline, playbackSeconds, stateAt } from "./timeline";
 
-const allIds = () => PLACES.map((p) => p.id);
+const allIds = () => [...DEFAULT_PLACE_IDS];
 const input = (over: Partial<TripInput> = {}): TripInput => ({
   ...DEFAULT_INPUT,
   placeIds: allIds(),
   ...over,
+});
+
+describe("장소 후보", () => {
+  it("후보는 기본 8곳보다 많고, 기본 선택은 후보 안의 8곳이다", () => {
+    expect(DEFAULT_PLACE_IDS).toHaveLength(8);
+    expect(PLACES.length).toBeGreaterThan(8);
+    for (const id of DEFAULT_PLACE_IDS) expect(PLACES.some((p) => p.id === id)).toBe(true);
+    expect(DEFAULT_INPUT.placeIds).toEqual([...DEFAULT_PLACE_IDS]);
+  });
+
+  it("추가한 장소도 선택하면 계획에 들어간다", () => {
+    const extra = PLACES.find((p) => !DEFAULT_PLACE_IDS.includes(p.id))!;
+    const plan = buildPlan(input({ placeIds: ["eiffel", extra.id] }));
+    const names = plan.days.flatMap((d) => d.items.map((i) => i.place.name));
+    expect(names).toContain(extra.name);
+  });
+
+  it("후보 id는 서로 다르고 파리 안(에펠탑 기준 8km 이내)에 있다", () => {
+    expect(new Set(PLACES.map((p) => p.id)).size).toBe(PLACES.length);
+    const e = toLocal(getPlace("eiffel").lat, getPlace("eiffel").lon);
+    for (const p of PLACES) {
+      const q = toLocal(p.lat, p.lon);
+      expect(Math.hypot(q.x - e.x, q.y - e.y)).toBeLessThan(8000);
+    }
+  });
 });
 
 describe("장소 데이터", () => {

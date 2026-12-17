@@ -37,6 +37,7 @@ const MODEL_BASE = "/models/";
 const EYE_HEIGHT = 1.6;
 const FOV_H = (90 * Math.PI) / 180;
 const CHAR_SCALE_3RD = 1.7;
+const FOCUS_DIST = 95;
 const ELEVATION = 0.95;
 const AZIMUTH = 0.55;
 const DIST_MIN = 20;
@@ -262,12 +263,21 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
       const a = Math.max(0.5, camera.aspect);
       return Math.min(DIST_MAX, Math.max(DIST_MIN, Math.max(fit.spanX / (1.04 * a), fit.spanZ / (1.04 * 0.6)) * 1.25));
     };
+    // 시작할 때는 첫 장소에 초점을 맞추고, 첫 체류가 끝나갈 즈음 전체 지도로 물러난다. 사용자가 조작하면 그 자리에서 멈춘다.
+    const focus = { auto: true, d: 0, tx: 0, tz: 0 };
+    const grab = () => {
+      if (!focus.auto) return;
+      focus.auto = false;
+      cam3.dist = focus.d;
+      cam3.panX = focus.tx - fit.cx;
+      cam3.panZ = focus.tz - fit.cz;
+    };
     const look = { yaw: 0, pitch: 0 };
     let dragging = false;
     let rotating = false;
     let lx = 0, ly = 0;
     const cv = renderer.domElement;
-    const onDown = (e: PointerEvent) => { dragging = true; rotating = e.button === 2 || e.shiftKey; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); };
+    const onDown = (e: PointerEvent) => { if (viewMode === "3rd") grab(); dragging = true; rotating = e.button === 2 || e.shiftKey; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); };
     const onUp = (e: PointerEvent) => { dragging = false; if (cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId); };
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
@@ -291,9 +301,10 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
     const onWheel = (e: WheelEvent) => {
       if (viewMode !== "3rd") return;
       e.preventDefault();
+      grab();
       cam3.dist = Math.max(DIST_MIN, Math.min(DIST_MAX, (cam3.dist || fitDist()) * Math.exp(e.deltaY * 0.0012)));
     };
-    const reset = () => { cam3.dist = 0; cam3.panX = 0; cam3.panZ = 0; cam3.az = AZIMUTH; cam3.el = ELEVATION; look.yaw = 0; look.pitch = 0; };
+    const reset = () => { focus.auto = false; cam3.dist = 0; cam3.panX = 0; cam3.panZ = 0; cam3.az = AZIMUTH; cam3.el = ELEVATION; look.yaw = 0; look.pitch = 0; };
     cv.addEventListener("pointerdown", onDown);
     cv.addEventListener("pointerup", onUp);
     cv.addEventListener("pointermove", onMove);
@@ -638,10 +649,20 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
           sun.position.set(pose.x - 70, 90, pose.z + 60);
           sun.target.position.set(pose.x, 0, pose.z);
         } else {
-          const d = cam3.dist || fitDist();
+          let d = cam3.dist || fitDist();
           // 전체 지도를 볼 때는 흩어진 건물과 나무를 숨겨 경로와 장소가 잘 보이게 한다
           scatterGroup.visible = d < 260;
-          const tx = fit.cx + cam3.panX, tz = fit.cz + cam3.panZ;
+          let tx = fit.cx + cam3.panX, tz = fit.cz + cam3.panZ;
+          if (focus.auto) {
+            const idx = timeline.segments.indexOf(seg);
+            const x = idx > 0 ? 1 : Math.min(1, Math.max(0, (state.fraction - 0.3) / 0.7));
+            const k = x * x * (3 - 2 * x);
+            const s0 = stops[0].from;
+            d = FOCUS_DIST + (fitDist() - FOCUS_DIST) * k;
+            tx = s0.x + (fit.cx - s0.x) * k;
+            tz = s0.z + (fit.cz - s0.z) * k;
+            focus.d = d; focus.tx = tx; focus.tz = tz;
+          }
           tmp.set(tx - Math.sin(cam3.az) * d * Math.cos(cam3.el), d * Math.sin(cam3.el), tz - Math.cos(cam3.az) * d * Math.cos(cam3.el));
           if (camInit) camPos.lerp(tmp, 1 - Math.exp(-8 * dt)); else camPos.copy(tmp);
           camInit = true;

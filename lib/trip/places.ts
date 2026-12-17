@@ -24,7 +24,17 @@ export const PLACES: Place[] = [
   { id: "opera", name: "오페라 가르니에", lat: 48.8719, lon: 2.3316, stayMin: 60, priceEur: 14, note: "극장 투어 · 약 1시간", realHeightM: 60 },
   { id: "montm", name: "몽마르트르 언덕", lat: 48.8867, lon: 2.3431, stayMin: 90, priceEur: 0, note: "산책 · 약 1.5시간", realHeightM: 83 },
   { id: "defense", name: "라 데팡스", lat: 48.8924, lon: 2.236, stayMin: 90, priceEur: 0, note: "신개선문 · 약 1.5시간", realHeightM: 110 },
+  // 여기부터는 기본 선택에 없고 사용자가 추가하는 후보
+  { id: "concorde", name: "콩코르드 광장", lat: 48.8656, lon: 2.3212, stayMin: 45, priceEur: 0, note: "오벨리스크 · 약 45분", realHeightM: 23 },
+  { id: "pompidou", name: "퐁피두 센터", lat: 48.8606, lon: 2.3522, stayMin: 120, priceEur: 15, note: "현대미술 · 약 2시간", realHeightM: 42 },
+  { id: "pantheon", name: "팡테옹", lat: 48.8462, lon: 2.3464, stayMin: 60, priceEur: 13, note: "돔 · 약 1시간", realHeightM: 83 },
+  { id: "luxem", name: "뤽상부르 정원", lat: 48.8462, lon: 2.3372, stayMin: 75, priceEur: 0, note: "공원 · 약 1.25시간", realHeightM: 20 },
+  { id: "montparn", name: "몽파르나스 타워", lat: 48.8421, lon: 2.322, stayMin: 60, priceEur: 20, note: "전망대 · 약 1시간", realHeightM: 210 },
+  { id: "grandpal", name: "그랑 팔레", lat: 48.8661, lon: 2.3125, stayMin: 90, priceEur: 14, note: "전시관 · 약 1.5시간", realHeightM: 45 },
 ];
+
+/** 처음 선택돼 있는 장소(앞의 8곳). 나머지는 사용자가 추가할 수 있는 후보다 */
+export const DEFAULT_PLACE_IDS: readonly string[] = PLACES.slice(0, 8).map((p) => p.id);
 
 export const MODE_IDS: ModeId[] = ["walk", "bike", "bus", "metro", "taxi", "train"];
 
