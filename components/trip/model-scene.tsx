@@ -13,7 +13,7 @@ import {
   type Vec2,
 } from "@/lib/trip/world";
 
-export type ViewMode = "3rd" | "1st";
+export type ViewMode = "3rd" | "1st" | "map";
 export type SceneStatus = { kind: "loading" } | { kind: "ready" } | { kind: "error"; message: string };
 
 export interface SceneFrame {
@@ -155,7 +155,7 @@ function shadowAll(o: THREE.Object3D) {
   });
 }
 
-function uniquePlaces(tl: Timeline): Place[] {
+export function uniquePlaces(tl: Timeline): Place[] {
   const seen = new Map<string, Place>();
   for (const s of tl.segments) seen.set(s.to.id, s.to);
   return [...seen.values()];

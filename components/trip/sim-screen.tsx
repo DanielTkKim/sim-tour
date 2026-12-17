@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { FlightIntro } from "@/components/trip/flight-intro";
+import { GoogleScene } from "@/components/trip/google-scene";
 import { ModelScene, type SceneHandle, type SceneStatus, type ViewMode } from "@/components/trip/model-scene";
 import { VehicleOverlay } from "@/components/trip/vehicle-overlay";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,11 +33,13 @@ const modeOf = (s: ReturnType<typeof stateAt>["segment"]) => (s.kind === "move" 
 export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void }) {
   const timeline = useMemo(() => buildTimeline(plan), [plan]);
   const scene = useRef<SceneHandle>(null);
+  const mapScene = useRef<SceneHandle>(null);
   const t = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [view, setView] = useState<ViewMode>("3rd");
   const [status, setStatus] = useState<SceneStatus>({ kind: "loading" });
+  const [mapStatus, setMapStatus] = useState<SceneStatus>({ kind: "loading" });
   const [ended, setEnded] = useState(false);
   const live = useRef({ playing, speed, view });
   useEffect(() => {
@@ -78,7 +81,8 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
         }
       }
       const state = stateAt(timeline, t.current);
-      scene.current?.update({ state, view: vw, playing: p });
+      scene.current?.update({ state, view: vw === "map" ? "3rd" : vw, playing: p });
+      if (vw === "map") mapScene.current?.update({ state, view: vw, playing: p });
       if (now - lastHud > 100) {
         lastHud = now;
         setHud(describe(t.current >= timeline.totalSec, t.current));
@@ -104,11 +108,14 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
     setPlaying(false);
   };
 
-  const hint = view === "3rd"
+  const hint = view === "map"
+    ? "실제 Google 지도(Photorealistic 3D Tiles) 위에 경로와 현재 위치를 표시합니다. 드래그로 회전, 휠로 확대·축소, 더블클릭으로 처음 시점으로 돌아갑니다. 실제 건물과 지형이라 로딩에 시간이 걸릴 수 있습니다."
+    : view === "3rd"
     ? "전체 지도입니다. 왼쪽 드래그로 이동, 오른쪽 드래그(또는 Shift+드래그)로 회전·기울기, 휠로 확대·축소, 더블클릭으로 전체 보기로 돌아갑니다."
     : "눈높이 1.6m, 시야각 90°로 보는 장면입니다. 드래그해서 주위를 둘러보고, 더블클릭하면 정면으로 돌아옵니다.";
 
   // null: 기본값(넓은 화면에서는 펼침, 좁은 화면에서는 접힘)
+  const shown = view === "map" ? mapStatus : status;
   const [intro, setIntro] = useState(true);
   const [panel, setPanel] = useState<boolean | null>(null);
   const days = [...new Set(timeline.segments.map((x) => x.day))];
@@ -118,6 +125,7 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
       <div className="absolute inset-0">
         <ModelScene ref={scene} timeline={timeline} adults={plan.adults} kids={plan.children} onStatus={setStatus} />
       </div>
+      {view === "map" && <GoogleScene key="map" ref={mapScene} timeline={timeline} onStatus={setMapStatus} />}
       {intro && <FlightIntro originId={plan.origin} cityId={plan.city} onDone={() => setIntro(false)} />}
       {view === "1st" && status.kind === "ready" && <VehicleOverlay mode={hud.mode} progress={hud.progress} />}
 
@@ -162,24 +170,24 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
         </div>
       </div>
 
-      {status.kind === "loading" && (
+      {shown.kind === "loading" && (
         <div className="absolute inset-x-6 bottom-28 mx-auto grid max-w-md gap-2 rounded-xl border bg-card/90 p-3 text-sm" role="status">
-          <span>3D 모델을 불러오는 중…</span>
+          <span>{view === "map" ? "실제 지도 타일을 불러오는 중…" : "3D 모델을 불러오는 중…"}</span>
           <Skeleton className="h-3 w-2/3" />
         </div>
       )}
-      {status.kind === "error" && (
+      {shown.kind === "error" && (
         <div className="absolute inset-x-4 top-1/3 mx-auto max-w-lg">
           <Alert variant="destructive" className="bg-card">
             <AlertTitle>3D 장면을 표시하지 못했습니다</AlertTitle>
-            <AlertDescription>{status.message}</AlertDescription>
+            <AlertDescription>{shown.message}</AlertDescription>
           </Alert>
         </div>
       )}
 
       <div className="absolute inset-x-3 bottom-3 mx-auto flex max-w-3xl flex-col gap-1.5 rounded-2xl border bg-card/90 p-3 shadow-sm backdrop-blur">
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={toggle} disabled={status.kind === "error"}>
+          <Button size="sm" onClick={toggle} disabled={shown.kind === "error" && view !== "map"}>
             {ended ? "▶ 다시 재생" : playing ? "❚❚ 일시정지" : "▶ 재생"}
           </Button>
           <Button size="sm" variant="outline" onClick={restart}>⟲ 처음부터</Button>
@@ -192,10 +200,11 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
           </ToggleGroup>
           <ToggleGroup
             variant="outline" size="sm" aria-label="시점" value={[view]}
-            onValueChange={(v) => v[0] && setView(v[0] as ViewMode)}
+            onValueChange={(v) => { if (!v[0]) return; if (v[0] === "map") setMapStatus({ kind: "loading" }); setView(v[0] as ViewMode); }}
           >
             <ToggleGroupItem value="3rd">3인칭</ToggleGroupItem>
             <ToggleGroupItem value="1st">1인칭</ToggleGroupItem>
+            <ToggleGroupItem value="map">실제 지도</ToggleGroupItem>
           </ToggleGroup>
           <div className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="재생 진행" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.progress * 100)}>
             <div className="h-full bg-primary" style={{ width: `${hud.progress * 100}%` }} />
