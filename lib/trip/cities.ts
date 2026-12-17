@@ -8,15 +8,13 @@ export interface CityInfo {
   /** 시내를 흐르는 강의 대략적인 흐름(위도, 경도). 단순화한 값이다 */
   river: [number, number][];
   riverName: string;
-  /** 실제 지도 모드에서 원점이 되는 타원체 높이(m). 지면이 대략 y=0에 오도록 맞춘다 */
-  groundM: number;
   /** 처음 선택돼 있는 장소 */
   defaultPlaceIds: readonly string[];
 }
 
 export const CITIES: CityInfo[] = [
   {
-    id: "paris", groundM: 79, name: "파리",
+    id: "paris", name: "파리",
     center: { lat: 48.8584, lon: 2.2945 },
     airport: { lat: 49.0097, lon: 2.5479 },
     riverName: "센강",
@@ -24,7 +22,7 @@ export const CITIES: CityInfo[] = [
     defaultPlaceIds: ["eiffel", "louvre", "orsay", "notre", "arc", "opera", "montm", "defense"],
   },
   {
-    id: "london", groundM: 57, name: "런던",
+    id: "london", name: "런던",
     center: { lat: 51.505, lon: -0.11 },
     airport: { lat: 51.47, lon: -0.4543 },
     riverName: "템스강",
@@ -32,7 +30,7 @@ export const CITIES: CityInfo[] = [
     defaultPlaceIds: ["bigben", "london-eye", "buckingham", "stpauls", "towerbridge", "britmuseum"],
   },
   {
-    id: "rome", groundM: 63, name: "로마",
+    id: "rome", name: "로마",
     center: { lat: 41.896, lon: 12.48 },
     airport: { lat: 41.8003, lon: 12.2389 },
     riverName: "테베레강",
@@ -40,7 +38,7 @@ export const CITIES: CityInfo[] = [
     defaultPlaceIds: ["colosseum", "forum", "trevi", "rpantheon", "stpeter", "spanish"],
   },
   {
-    id: "tokyo", groundM: 47, name: "도쿄",
+    id: "tokyo", name: "도쿄",
     center: { lat: 35.68, lon: 139.76 },
     airport: { lat: 35.5494, lon: 139.7798 },
     riverName: "스미다강",
