@@ -59,3 +59,25 @@ describe("구간별 위치와 방향", () => {
     expect(a.moving).toBe(true);
   });
 });
+
+describe("동행자 배치", () => {
+  it("일행 수만큼 자리를 주고 어린이는 작다", async () => {
+    const { partyMembers } = await import("./world");
+    const m = partyMembers(2, 2);
+    expect(m).toHaveLength(4);
+    expect(m.filter((x) => x.child)).toHaveLength(2);
+    expect(m[0]).toMatchObject({ lead: true, child: false });
+    expect(m[0].side).toBe(0);
+    expect(m[0].back).toBe(0);
+  });
+
+  it("나 혼자면 동행자가 없고, 최대 8명까지 서로 다른 자리를 가진다", async () => {
+    const { partyMembers } = await import("./world");
+    expect(partyMembers(1, 0)).toHaveLength(1);
+    const m = partyMembers(5, 3);
+    expect(m).toHaveLength(8);
+    const keys = new Set(m.map((x) => `${x.side.toFixed(2)}|${x.back.toFixed(2)}`));
+    expect(keys.size).toBe(8);
+    expect(m.slice(1).every((x) => x.back > 0 && Math.abs(x.side) > 0)).toBe(true);
+  });
+});

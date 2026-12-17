@@ -224,3 +224,17 @@ describe("재생 타임라인", () => {
     expect(Math.cos(move.view.start.yaw - Math.atan2(dx, dy))).toBeCloseTo(1, 5);
   });
 });
+
+describe("출발지와 인원 입력", () => {
+  it("알 수 없는 출발지는 사유와 함께 거부한다", () => {
+    const r = validateTripInput(input({ origin: "nowhere" }));
+    expect(r.ok).toBe(false);
+  });
+
+  it("계획은 입력한 출발지와 인원을 그대로 담는다", () => {
+    const plan = buildPlan(input({ origin: "jfk", adults: 3, children: 1 }));
+    expect(plan.origin).toBe("jfk");
+    expect(plan.adults).toBe(3);
+    expect(plan.children).toBe(1);
+  });
+});

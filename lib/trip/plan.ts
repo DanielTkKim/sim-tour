@@ -1,3 +1,4 @@
+import { ORIGINS } from "./origins";
 import { MODES, PLACES, toLocal, type ModeId, type Place } from "./places";
 
 export interface TripInput {
@@ -6,6 +7,8 @@ export interface TripInput {
   adults: number;
   children: number;
   placeIds: string[];
+  /** 출발 도시 id (origins.ts) */
+  origin: string;
 }
 export type Validation = { ok: true } | { ok: false; reason: string };
 
@@ -33,6 +36,9 @@ export interface PlanDay {
   costEur: number;
 }
 export interface TripPlan {
+  origin: string;
+  adults: number;
+  children: number;
   nights: number;
   days: PlanDay[];
   totalEur: number;
@@ -49,6 +55,7 @@ export const DEFAULT_INPUT: TripInput = {
   adults: 2,
   children: 2,
   placeIds: PLACES.map((p) => p.id),
+  origin: "icn",
 };
 
 const parseDay = (s: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T00:00:00Z`) : NaN);
@@ -64,6 +71,7 @@ export function validateTripInput(input: TripInput): Validation {
   if (n > MAX_NIGHTS) return { ok: false, reason: `여행 기간은 최대 ${MAX_NIGHTS}박까지 지원합니다.` };
   if (input.adults < 1) return { ok: false, reason: "성인은 1명 이상이어야 합니다." };
   if (input.adults + input.children > MAX_PARTY) return { ok: false, reason: `총 인원은 ${MAX_PARTY}명까지입니다.` };
+  if (!ORIGINS.some((o) => o.id === input.origin)) return { ok: false, reason: "출발지를 목록에서 골라 주세요." };
   if (input.placeIds.length < 1) return { ok: false, reason: "방문할 장소를 1곳 이상 골라 주세요." };
   return { ok: true };
 }
@@ -138,5 +146,5 @@ export function buildPlan(input: TripInput): TripPlan {
     }
     days.push({ day: d + 1, date: addDays(input.startDate, d), items, endMin: clock, costEur: cost });
   }
-  return { nights, days, totalEur: days.reduce((a, d) => a + d.costEur, 0) };
+  return { origin: input.origin, adults: input.adults, children: input.children, nights, days, totalEur: days.reduce((a, d) => a + d.costEur, 0) };
 }

@@ -8,9 +8,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEur } from "@/lib/trip/format";
 import { MAX_PARTY, nightsBetween, validateTripInput, type TripInput } from "@/lib/trip/plan";
+import { ORIGINS } from "@/lib/trip/origins";
 import { PLACES } from "@/lib/trip/places";
 
 interface Props {
@@ -54,6 +56,19 @@ export function InputScreen({ value, onChange, onSubmit, busy }: Props) {
           <CardDescription>{Number.isNaN(nights) || nights < 1 ? "기간을 확인해 주세요" : `${nights}박 ${nights + 1}일`} · 1~7박</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5">
+          <div className="grid gap-1.5">
+            <Label htmlFor="origin">출발지 → 파리</Label>
+            <Select
+              value={value.origin}
+              items={ORIGINS.map((o) => ({ value: o.id, label: o.name }))}
+              onValueChange={(v) => v && set({ origin: v })}
+            >
+              <SelectTrigger id="origin" className="w-full sm:w-64"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {ORIGINS.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="start">출발일</Label>

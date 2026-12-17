@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { FlightIntro } from "@/components/trip/flight-intro";
 import { ModelScene, type SceneHandle, type SceneStatus, type ViewMode } from "@/components/trip/model-scene";
 import { VehicleOverlay } from "@/components/trip/vehicle-overlay";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -108,14 +109,16 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
     : "눈높이 1.6m, 시야각 90°로 보는 장면입니다. 드래그해서 주위를 둘러보고, 더블클릭하면 정면으로 돌아옵니다.";
 
   // null: 기본값(넓은 화면에서는 펼침, 좁은 화면에서는 접힘)
+  const [intro, setIntro] = useState(true);
   const [panel, setPanel] = useState<boolean | null>(null);
   const days = [...new Set(timeline.segments.map((x) => x.day))];
 
   return (
     <div className="fixed inset-0 z-40 bg-background">
       <div className="absolute inset-0">
-        <ModelScene ref={scene} timeline={timeline} onStatus={setStatus} />
+        <ModelScene ref={scene} timeline={timeline} adults={plan.adults} kids={plan.children} onStatus={setStatus} />
       </div>
+      {intro && <FlightIntro originId={plan.origin} onDone={() => setIntro(false)} />}
       {view === "1st" && status.kind === "ready" && <VehicleOverlay mode={hud.mode} progress={hud.progress} />}
 
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
@@ -180,6 +183,7 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
             {ended ? "▶ 다시 재생" : playing ? "❚❚ 일시정지" : "▶ 재생"}
           </Button>
           <Button size="sm" variant="outline" onClick={restart}>⟲ 처음부터</Button>
+          <Button size="sm" variant="outline" onClick={() => { setPlaying(false); setIntro(true); }}>✈ 출발 영상</Button>
           <ToggleGroup
             variant="outline" size="sm" aria-label="재생 속도" value={[String(speed)]}
             onValueChange={(v) => v[0] && setSpeed(Number(v[0]))}

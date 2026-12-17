@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MODES, type ModeId, type Place } from "@/lib/trip/places";
 import type { SimState, Timeline } from "@/lib/trip/timeline";
 import {
-  LANDMARK_HEIGHT, REAL_M_PER_WORLD, STAND_OFF, buildStops, poseAt, toWorld,
+  LANDMARK_HEIGHT, REAL_M_PER_WORLD, STAND_OFF, buildStops, partyMembers, poseAt, toWorld,
   type Vec2,
 } from "@/lib/trip/world";
 
@@ -27,6 +27,8 @@ export interface SceneHandle {
 }
 interface Props {
   timeline: Timeline;
+  adults: number;
+  kids: number;
   onStatus: (s: SceneStatus) => void;
   ref?: Ref<SceneHandle>;
 }
@@ -116,12 +118,16 @@ function labelSprite(): { sprite: THREE.Sprite; set: (text: string) => void } {
   return { sprite, set };
 }
 
-function badgeSprite(mode: ModeId): THREE.Sprite {
+function badgeSprite(mode: ModeId, count: number): THREE.Sprite {
   const tex = canvasTexture(128, 128, (g) => {
     g.fillStyle = "#fff"; g.strokeStyle = "#c2410c"; g.lineWidth = 8;
     g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill(); g.stroke();
     g.font = "70px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText(MODES[mode].icon, 64, 70);
+    if (count > 1) {
+      g.fillStyle = "#c2410c"; g.beginPath(); g.roundRect(70, 88, 56, 36, 18); g.fill();
+      g.fillStyle = "#fff"; g.font = "bold 26px sans-serif"; g.fillText(`×${count}`, 98, 107);
+    }
   });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, toneMapped: false, depthTest: false }));
   sp.scale.set(3.4, 3.4, 1);
@@ -158,7 +164,7 @@ function uniquePlaces(tl: Timeline): Place[] {
   return [...seen.values()];
 }
 
-export function ModelScene({ timeline, onStatus, ref }: Props) {
+export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const apiRef = useRef<SceneHandle>({ update: () => {}, resetView: () => {} });
   const onStatusRef = useRef(onStatus);
@@ -309,8 +315,9 @@ export function ModelScene({ timeline, onStatus, ref }: Props) {
     const load = (name: string) => loader.loadAsync(`${MODEL_BASE}${name}.glb`).then((g) => g.scene);
     const names = ["character", "buildings", "trees", "props", ...places.map((p) => p.id)];
 
-    let charRoot: THREE.Object3D | null = null;
-    const limbs: Record<string, THREE.Object3D | undefined> = {};
+    interface Member { root: THREE.Object3D; limbs: Record<string, THREE.Object3D | undefined>; spec: ReturnType<typeof partyMembers>[number]; phase: number }
+    const members: Member[] = [];
+    let charScale = CHAR_SCALE_3RD;
     const labels = new Map<string, ReturnType<typeof labelSprite>>();
     const routeParts: { quads: { mesh: THREE.Mesh; end: number }[]; done: number }[] = [];
     const midLabels: THREE.Sprite[] = [];
@@ -503,14 +510,18 @@ export function ModelScene({ timeline, onStatus, ref }: Props) {
       for (const [n, m] of Object.entries(tMats)) instanceAll(by.trees.getObjectByName(n)!, m, scatterGroup);
 
       // 캐릭터와 수단 아이콘
-      charRoot = by.character.getObjectByName("character")!;
-      charRoot.scale.setScalar(CHAR_SCALE_3RD);
-      shadowAll(charRoot);
-      for (const n of ["legL", "legR", "armL", "armR"]) limbs[n] = charRoot.getObjectByName(n);
-      scene.add(charRoot);
+      const base = by.character.getObjectByName("character")!;
+      shadowAll(base);
+      partyMembers(adults, kids).forEach((spec, i) => {
+        const root = i === 0 ? base : base.clone(true);
+        const limbs: Member["limbs"] = {};
+        for (const n of ["legL", "legR", "armL", "armR"]) limbs[n] = root.getObjectByName(n);
+        members.push({ root, limbs, spec, phase: i * 0.9 });
+        scene.add(root);
+      });
       for (const s of timeline.segments) {
         if (s.mode && s.mode !== "walk" && !badges.has(s.mode)) {
-          const b = badgeSprite(s.mode); b.visible = false; scene.add(b); badges.set(s.mode, b);
+          const b = badgeSprite(s.mode, adults + kids); b.visible = false; scene.add(b); badges.set(s.mode, b);
         }
       }
 
@@ -552,17 +563,25 @@ export function ModelScene({ timeline, onStatus, ref }: Props) {
         const swing = pose.moving ? 1 : 0;
         walkPhase += dt * (mode === "walk" ? 9 : 0) * swing;
 
-        // 캐릭터
-        if (charRoot) {
-          charRoot.visible = !first && person;
-          charRoot.position.set(pose.x, 0, pose.z);
-          charRoot.rotation.y = pose.yaw;
-          const s = Math.sin(walkPhase) * 0.7 * swing;
-          if (limbs.legL) limbs.legL.rotation.x = s;
-          if (limbs.legR) limbs.legR.rotation.x = -s;
-          if (limbs.armL) limbs.armL.rotation.x = -s;
-          if (limbs.armR) limbs.armR.rotation.x = s;
-          charRoot.position.y = Math.abs(Math.sin(walkPhase)) * 0.05 * swing;
+        // 캐릭터와 일행
+        const sw = Math.sin(walkPhase);
+        const fx = Math.sin(pose.yaw), fz = Math.cos(pose.yaw);
+        const rx = Math.cos(pose.yaw), rz = -Math.sin(pose.yaw);
+        for (const m of members) {
+          const { spec, root, limbs } = m;
+          root.visible = person && (spec.lead ? !first : true);
+          // 1인칭에서는 일행이 내 옆과 앞쪽에서 함께 걷는다. 3인칭에서는 내 뒤로 선다.
+          const unit = first ? 1.15 : charScale;
+          const back = first ? -(1.8 + (spec.back - 1.3) * 0.25) : spec.back * unit;
+          const side = spec.side * unit * (first ? 1.2 : 1);
+          root.position.set(pose.x + rx * side - fx * back, Math.abs(sw) * 0.05 * swing, pose.z + rz * side - fz * back);
+          root.rotation.y = pose.yaw;
+          root.scale.setScalar(first ? (spec.child ? 0.72 : 1) : charScale * (spec.child ? 0.72 : 1));
+          const sp = Math.sin(walkPhase + m.phase) * 0.7 * swing;
+          if (limbs.legL) limbs.legL.rotation.x = sp;
+          if (limbs.legR) limbs.legR.rotation.x = -sp;
+          if (limbs.armL) limbs.armL.rotation.x = -sp;
+          if (limbs.armR) limbs.armR.rotation.x = sp;
         }
         for (const [m, b] of badges) {
           b.visible = !first && !person && m === mode;
@@ -614,7 +633,7 @@ export function ModelScene({ timeline, onStatus, ref }: Props) {
           scatterGroup.visible = true;
           for (const m of landmarks) m.scale.setScalar(1);
           sun.castShadow = true;
-          if (charRoot) charRoot.scale.setScalar(CHAR_SCALE_3RD);
+          charScale = CHAR_SCALE_3RD;
           lastWScale = 1;
           sun.position.set(pose.x - 70, 90, pose.z + 60);
           sun.target.position.set(pose.x, 0, pose.z);
@@ -637,7 +656,7 @@ export function ModelScene({ timeline, onStatus, ref }: Props) {
           const grow = Math.max(1, d / 45);
           const lmScale = Math.min(2, Math.max(1, d / 330));
           for (const m of landmarks) m.scale.setScalar(lmScale);
-          if (charRoot) charRoot.scale.setScalar(CHAR_SCALE_3RD * grow);
+          charScale = CHAR_SCALE_3RD * grow;
           for (const b of badges.values()) b.scale.setScalar(3.4 * grow);
           const wScale = Math.max(1, d / 55);
           if (Math.abs(wScale - lastWScale) > 0.03) {
@@ -663,7 +682,7 @@ export function ModelScene({ timeline, onStatus, ref }: Props) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [timeline]);
+  }, [timeline, adults, kids]);
 
   return <div ref={host} className="absolute inset-0" aria-label="3D 파리 장면" role="img" />;
 }

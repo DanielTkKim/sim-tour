@@ -72,3 +72,18 @@ export function poseAt(timeline: Timeline, stops: SegmentStops[], state: SimStat
   const yaw = yawOf(to.x - from.x, to.z - from.z);
   return { x: from.x + (to.x - from.x) * f, z: from.z + (to.z - from.z) * f, yaw, moving: true };
 }
+
+export interface PartyMember { lead: boolean; child: boolean; side: number; back: number }
+/** 일행 배치: 내가 맨 앞이고, 나머지는 뒤쪽 양옆으로 선다(성인 먼저, 어린이 나중) */
+export function partyMembers(adults: number, children: number): PartyMember[] {
+  const total = Math.max(1, adults + children);
+  const list: PartyMember[] = [];
+  for (let i = 0; i < total; i++) {
+    const child = i >= adults;
+    if (i === 0) { list.push({ lead: true, child, side: 0, back: 0 }); continue; }
+    const row = Math.ceil(i / 2);
+    const sign = i % 2 ? 1 : -1;
+    list.push({ lead: false, child, side: sign * (0.9 + 0.35 * (row - 1)), back: 1.3 * row });
+  }
+  return list;
+}
