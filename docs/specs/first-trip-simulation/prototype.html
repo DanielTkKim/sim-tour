@@ -1,0 +1,1011 @@
+<!--
+  prototype shell: the review chrome every prototype starts from.
+
+  Keep this comment in the prototype you grow from here: it is the contract,
+  and later turns work from that file rather than from this one.
+
+  Contract (extend product screens; keep the review shell):
+  - Product:  .sh-stage contains only end-user product UI. Keep review notes,
+               rationale, instructions, and approval controls in conversation.
+  - Screens:  <section data-screen="slug" data-title="Label"> inside .sh-stage.
+               The selector, arrow keys, and #hash routing build themselves.
+               Use one option per product destination or distinct surface,
+               named by its product role. Keep baselines, variants, comparison
+               labels, steps, indexes, and progress out of names and states.
+               Links may use href="#slug".
+  - States:   "Default" is automatic. A screen declares only representative
+               presets in data-states="Empty,Error". Use natural, screen-specific
+               names. Reserve presets for important multi-step results, forced
+               data or errors, or materially different structure; keep one-click
+               and transient states as interactions. Use data-when="Empty" on
+               preset-only elements. Call prototypeShell.setState("Name") on
+               entry and setState("Default") on exit, including when repeated
+               actions cross a preset condition.
+  - Viewport: "vp (m)" cycles full / 390 / 768. The 390 preset is a
+               fixed-height, internally scrolling phone frame. Start a
+               mobile-first prototype by adding class="sh-vp-390" to <body>
+               (or a bootstrap classList.add before the chrome script runs).
+  - Pinning:  keep in-frame bars (tab bars, CTAs) inside the phone with
+               position: sticky; position: fixed pins to the browser window.
+  - Tokens:   replace the project-tokens block with project tokens copied
+               verbatim. Map differing names to --background, --foreground, and
+               --font afterwards; replace network fonts with a system stack and
+               note that substitution. Without a design system, keep this
+               palette as the finished style. When the project ships dark
+               tokens, copy them under .sh-theme-dark, which the shell sets
+               on both the root element and body, so :root.sh-theme-dark and
+               body.sh-theme-dark work too. A .dark class or a
+               prefers-color-scheme media query copied verbatim would follow
+               the reviewer's system instead of the toggle.
+  - Theme:    the light / dark switch (t) changes the product surface only.
+               It appears only when a .sh-theme-dark rule declares dark tokens,
+               so a prototype without them carries no theme control. Prototypes
+               always load light; the review bar keeps its own dark styling in
+               both themes so it still reads as chrome.
+  - Placeholders: .wf-pic stands in for pictures the prototype has no real
+               files for. Use real text everywhere text belongs.
+
+  - Chrome:   Keep exactly the screen selector, selected-screen state selector,
+               viewport cycle, and theme toggle.
+
+  Self-contained by design: no build, no framework, no network.
+-->
+<meta charset="utf-8">
+<title>Sim Tour prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ── project tokens: copied from app/globals.css (amber preset). Font: system stack substituted for the app's web font ── */
+  :root {
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.147 0.004 49.25);
+    --primary: oklch(0.555 0.163 48.998);
+    --primary-foreground: oklch(0.987 0.022 95.277);
+    --secondary: oklch(0.967 0.001 286.375);
+    --secondary-foreground: oklch(0.21 0.006 285.885);
+    --muted: oklch(0.97 0.001 106.424);
+    --muted-foreground: oklch(0.553 0.013 58.071);
+    --accent: oklch(0.97 0.001 106.424);
+    --accent-foreground: oklch(0.216 0.006 56.043);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.923 0.003 48.717);
+    --input: oklch(0.923 0.003 48.717);
+    --ring: oklch(0.709 0.01 56.259);
+    --radius: 0.625rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.147 0.004 49.25);
+    --font: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  }
+  .sh-theme-dark {
+    --background: oklch(0.147 0.004 49.25);
+    --foreground: oklch(0.985 0.001 106.423);
+    --card: oklch(0.216 0.006 56.043);
+    --card-foreground: oklch(0.985 0.001 106.423);
+    --primary: oklch(0.473 0.137 46.201);
+    --primary-foreground: oklch(0.987 0.022 95.277);
+    --secondary: oklch(0.274 0.006 286.033);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.268 0.007 34.298);
+    --muted-foreground: oklch(0.709 0.01 56.259);
+    --accent: oklch(0.268 0.007 34.298);
+    --accent-foreground: oklch(0.985 0.001 106.423);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.553 0.013 58.071);
+  }
+
+  /* ── review chrome (sh-*): keep; extend product styles elsewhere ── */
+  * { box-sizing: border-box }
+  body {
+    margin: 0; padding: 0 0 40px;
+    background: var(--background, #f6f6f6); color: var(--foreground, #3a3a3a);
+    font-family: var(--font, system-ui, sans-serif);
+  }
+  .sh-bar {
+    position: sticky; top: 0; z-index: 999;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 8px 12px; background: #191a1c; color: #d7d7d7;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sh-bar b, .sh-control-label { color: #8a8f98; font-weight: 500 }
+  .sh-control { display: inline-flex; gap: 5px; align-items: center }
+  .sh-bar button {
+    border: 1px solid #3a3d42; background: none; color: inherit;
+    font: inherit; padding: 2px 9px; border-radius: 99px; cursor: pointer;
+  }
+  .sh-bar select {
+    width: 170px; border: 1px solid #3a3d42; background: #232428; color: inherit;
+    font: inherit; padding: 3px 28px 3px 9px; border-radius: 7px; cursor: pointer;
+    color-scheme: dark;
+  }
+  #sh-screen { width: 190px }
+  .sh-bar button.on { background: #d7d7d7; color: #191a1c; border-color: #d7d7d7 }
+  .sh-theme { display: inline-flex; border: 1px solid #3a3d42; border-radius: 99px; overflow: hidden }
+  .sh-theme button { border: 0; border-radius: 0; padding: 2px 10px }
+  .sh-spacer { flex: 1 }
+  .sh-stage { max-width: 960px; margin: 0 auto; padding: 12px 16px 0 }
+  [hidden] { display: none !important }
+
+  /* viewport presets */
+  .sh-vp-390 .sh-stage {
+    max-width: 390px; background: var(--background, #f6f6f6);
+    border: 10px solid #191a1c; border-radius: 28px;
+    padding: 16px 12px; height: min(844px, calc(100dvh - 52px));
+    overflow-y: auto; margin-top: 12px;
+  }
+  .sh-vp-768 .sh-stage {
+    max-width: 768px; border: 1px solid #c4c4c4; border-radius: 12px;
+    padding: 16px; margin-top: 12px;
+  }
+
+  /* placeholders */
+  .wf-pic  { border-radius: 4px; background:
+             repeating-linear-gradient(45deg, #e9e9e9, #e9e9e9 6px, #f2f2f2 6px, #f2f2f2 12px) }
+  .sh-theme-dark .wf-pic { background: repeating-linear-gradient(45deg,
+             color-mix(in srgb, var(--foreground) 16%, transparent) 0 6px,
+             color-mix(in srgb, var(--foreground) 8%, transparent) 6px 12px) }
+
+  /* ── product styles (Sim Tour) ── */
+  .app { display: grid; gap: 16px; padding-bottom: 24px }
+  .app-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+  .brand { font-weight: 700; letter-spacing: -0.01em }
+  .brand span { color: var(--primary) }
+  .steps { display: flex; gap: 6px; font-size: 13px; color: var(--muted-foreground) }
+  .steps a { color: inherit; text-decoration: none; padding: 4px 10px; border-radius: 99px }
+  .steps a.cur { background: var(--secondary); color: var(--secondary-foreground); font-weight: 600 }
+  h1 { font-size: 22px; line-height: 1.3; margin: 0 }
+  h2 { font-size: 16px; margin: 0 }
+  p { margin: 0 }
+  .sub { color: var(--muted-foreground); font-size: 14px }
+  .card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 16px; display: grid; gap: 14px }
+  .row { display: flex; gap: 12px; flex-wrap: wrap }
+  .row > * { flex: 1 1 160px }
+  label.f { display: grid; gap: 6px; font-size: 13px; font-weight: 600 }
+  input[type=date] { height: 38px; padding: 0 10px; border: 1px solid var(--input); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; font-weight: 400 }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--input); border-radius: var(--radius); height: 38px; width: max-content }
+  .stepper button { width: 36px; height: 100%; border: 0; background: none; color: inherit; font-size: 18px; cursor: pointer }
+  .stepper output { min-width: 32px; text-align: center; font-weight: 600 }
+  .places { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) }
+  .place { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; background: var(--card) }
+  .place:has(input:checked) { border-color: var(--primary); background: var(--accent) }
+  .place input { margin-top: 3px; accent-color: var(--primary) }
+  .place b { display: block; font-size: 14px }
+  .place small { color: var(--muted-foreground); font-size: 12px }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: var(--radius); border: 1px solid transparent; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground) }
+  .btn.outline { background: transparent; border-color: var(--border); color: var(--foreground) }
+  .btn:disabled { opacity: .45; cursor: not-allowed }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 13px }
+  .alert { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; display: flex; gap: 8px; background: var(--muted) }
+  .alert.err { border-color: var(--destructive); color: var(--destructive); background: transparent }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--secondary); color: var(--secondary-foreground); font-weight: 600 }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+  .skeleton { height: 14px; border-radius: 6px; background: var(--muted); animation: pulse 1.2s ease-in-out infinite }
+  @keyframes pulse { 50% { opacity: .4 } }
+
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px }
+  .summary div { display: grid; gap: 2px }
+  .summary small { color: var(--muted-foreground); font-size: 12px }
+  .summary strong { font-size: 18px }
+  .day h2 { display: flex; align-items: center; gap: 8px }
+  .tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 }
+  .tl li { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; align-items: baseline }
+  .tl li:first-child { border-top: 0 }
+  .tl .t { font-variant-numeric: tabular-nums; color: var(--muted-foreground) }
+  .tl .move { color: var(--muted-foreground); font-size: 13px }
+  .tl .cost { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground) }
+  .empty { text-align: center; padding: 28px 12px; display: grid; gap: 10px; justify-items: center }
+
+  .stage3d { position: relative; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); overflow: hidden; background: var(--muted) }
+  .stage3d canvas { display: block; width: 100%; aspect-ratio: 16 / 10 }
+  .sh-vp-390 .stage3d canvas { aspect-ratio: 4 / 5 }
+  .hud { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; pointer-events: none }
+  .hud .now { background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; font-size: 13px; display: grid; gap: 2px; backdrop-filter: blur(4px) }
+  .hud .now strong { font-size: 16px; font-variant-numeric: tabular-nums }
+  .hud .alert { pointer-events: auto; max-width: 260px; background: color-mix(in srgb, var(--card) 92%, transparent) }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden }
+  .seg button { border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 0 12px; height: 32px; cursor: pointer }
+  .seg button.on { background: var(--secondary); color: var(--secondary-foreground); font-weight: 700 }
+  .bar { flex: 1 1 140px; height: 6px; border-radius: 99px; background: var(--muted); overflow: hidden; min-width: 100px }
+  .bar i { display: block; height: 100%; width: 0; background: var(--primary) }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted-foreground) }
+  .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px }
+</style>
+
+<header class="sh-bar">
+  <b>proto</b>
+  <label class="sh-control"><span class="sh-control-label">screen</span><select id="sh-screen"></select></label>
+  <span class="sh-spacer"></span>
+  <label class="sh-control"><span class="sh-control-label">state</span><select id="sh-state"></select></label>
+  <button id="sh-vp">vp: full (m)</button>
+  <div class="sh-theme" id="sh-theme" role="group" aria-label="theme (t)" hidden>
+    <button data-theme="light">light</button><button data-theme="dark">dark</button>
+  </div>
+</header>
+
+<main class="sh-stage">
+
+  <!-- ───── 1. 여행 입력 ───── -->
+  <section data-screen="input" data-title="여행 입력" data-states="장소 미선택,계획 생성 중">
+    <div class="app">
+      <div class="app-head">
+        <div class="brand">Sim <span>Tour</span></div>
+        <nav class="steps"><a href="#input" class="cur">1 입력</a><a href="#plan">2 계획</a><a href="#sim">3 시뮬레이션</a></nav>
+      </div>
+      <div>
+        <h1>파리 여행을 입력하세요</h1>
+        <p class="sub">일정, 인원, 가고 싶은 장소를 고르면 계획을 만들어 3D로 미리 보여 드립니다.</p>
+      </div>
+
+      <div class="card" data-component="Card">
+        <div class="row">
+          <label class="f" data-component="Field">출발일<input type="date" id="d-start" value="2026-12-20" data-component="Input"></label>
+          <label class="f" data-component="Field">귀국일<input type="date" id="d-end" value="2026-12-21" data-component="Input"></label>
+        </div>
+        <div class="row">
+          <div class="f" style="display:grid;gap:6px;font-size:13px;font-weight:600" data-component="Field">성인
+            <div class="stepper"><button type="button" data-step="adult:-1" aria-label="성인 줄이기">−</button><output id="n-adult">2</output><button type="button" data-step="adult:1" aria-label="성인 늘리기">+</button></div>
+          </div>
+          <div class="f" style="display:grid;gap:6px;font-size:13px;font-weight:600" data-component="Field">어린이
+            <div class="stepper"><button type="button" data-step="child:-1" aria-label="어린이 줄이기">−</button><output id="n-child">2</output><button type="button" data-step="child:1" aria-label="어린이 늘리기">+</button></div>
+          </div>
+          <div style="align-self:end"><span class="badge" id="nights-badge" data-component="Badge">2박 3일</span></div>
+        </div>
+
+        <div style="display:grid;gap:8px">
+          <h2>방문 장소 <span class="sub" style="font-weight:400">(1곳 이상)</span></h2>
+          <div class="places" id="places"></div>
+        </div>
+
+        <div class="alert err" data-when="장소 미선택" hidden data-component="Alert">방문할 장소를 1곳 이상 골라 주세요.</div>
+        <div class="alert err" id="input-err" hidden data-component="Alert"></div>
+
+        <div class="actions">
+          <button class="btn primary" id="make-plan" data-component="Button">계획 만들기</button>
+          <div data-when="계획 생성 중" hidden style="display:grid;gap:6px;flex:1;min-width:160px"><span class="sub">계획을 만드는 중…</span><div class="skeleton" style="width:70%"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── 2. 계획 보기 ───── -->
+  <section data-screen="plan" data-title="여행 계획" data-states="계획 없음">
+    <div class="app">
+      <div class="app-head">
+        <div class="brand">Sim <span>Tour</span></div>
+        <nav class="steps"><a href="#input">1 입력</a><a href="#plan" class="cur">2 계획</a><a href="#sim">3 시뮬레이션</a></nav>
+      </div>
+
+      <div class="card empty" data-when="계획 없음" hidden data-component="Empty">
+        <h2>아직 만든 계획이 없습니다</h2>
+        <p class="sub">여행 정보를 입력하면 일정이 여기에 나타납니다.</p>
+        <a class="btn primary" href="#input" data-component="Button">여행 입력하기</a>
+      </div>
+
+      <div id="plan-body" data-when="Default" style="display:grid;gap:16px">
+        <div>
+          <h1 id="plan-title">파리 2박 3일</h1>
+          <p class="sub" id="plan-sub"></p>
+        </div>
+        <div class="alert" data-component="Alert">이동 수단, 요금, 소요 시간은 예시 데이터입니다. 실제 여행 판단에 쓰지 마세요.</div>
+        <div class="card summary" data-component="Card" id="plan-summary"></div>
+        <div id="plan-days" style="display:grid;gap:12px"></div>
+        <div class="actions">
+          <a class="btn primary" href="#sim" data-component="Button">▶ 3D로 재생하기</a>
+          <a class="btn outline" href="#input" data-component="Button">입력 수정</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── 3. 3D 시뮬레이션 ───── -->
+  <section data-screen="sim" data-title="3D 시뮬레이션" data-states="모델 불러오기 실패,재생 끝">
+    <div class="app">
+      <div class="app-head">
+        <div class="brand">Sim <span>Tour</span></div>
+        <nav class="steps"><a href="#input">1 입력</a><a href="#plan">2 계획</a><a href="#sim" class="cur">3 시뮬레이션</a></nav>
+      </div>
+
+      <div class="stage3d" data-component="new:SimulationStage">
+        <canvas id="cv" aria-label="파리 3D 시뮬레이션 장면"></canvas>
+        <div class="hud">
+          <div class="now">
+            <span id="hud-day" class="sub">Day 1</span>
+            <strong id="hud-clock">09:00</strong>
+            <span id="hud-seg">출발 준비</span>
+          </div>
+          <div class="alert err" data-when="모델 불러오기 실패" hidden data-component="Alert">에펠탑 모델을 불러오지 못했습니다. 간이 모양으로 표시합니다.</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary sm" id="play" data-component="Button">▶ 재생</button>
+        <button class="btn outline sm" id="restart" data-component="Button">⟲ 처음부터</button>
+        <div class="seg" id="speed" data-component="ToggleGroup"><button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button></div>
+        <div class="seg" id="viewmode" data-component="ToggleGroup" aria-label="시점"><button data-v="3rd" class="on">3인칭</button><button data-v="1st">1인칭</button></div>
+        <div class="bar" aria-label="재생 진행"><i id="prog"></i></div>
+      </div>
+      <p class="sub" id="view-hint">휠로 확대·축소하고, 드래그해서 지도를 옮깁니다. 더블클릭하면 처음 시점으로 돌아갑니다.</p>
+      <p class="sub" id="end-note" data-when="재생 끝" hidden>모든 일정을 재생했습니다. 처음부터 다시 볼 수 있습니다.</p>
+      <div class="legend">
+        <span><b style="background:var(--primary)"></b>지나온 길</span>
+        <span><b style="background:var(--muted-foreground)"></b>남은 길</span>
+        <span>🚶 도보 · 🚲 자전거 · 🚌 버스 · 🚇 지하철 · 🚕 택시 · 🚆 기차</span>
+      </div>
+      <div class="actions"><a class="btn outline sm" href="#plan" data-component="Button">계획으로</a></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const stage = document.querySelector('.sh-stage');
+  const screens = [...stage.querySelectorAll('[data-screen]')];
+  const screenSelect = document.getElementById('sh-screen');
+  const stateSelect = document.getElementById('sh-state');
+  const vpBtn = document.getElementById('sh-vp');
+  const themeCtl = document.getElementById('sh-theme');
+  const themeBtns = [...themeCtl.querySelectorAll('button')];
+  let current = null;
+  let currentStates = [];
+
+  screens.forEach(s => {
+    const option = document.createElement('option');
+    option.textContent = s.dataset.title || s.dataset.screen;
+    option.value = s.dataset.screen;
+    screenSelect.append(option);
+  });
+  screenSelect.onchange = () => show(screenSelect.value);
+
+  function show(slug) {
+    current = screens.find(s => s.dataset.screen === slug) || screens[0];
+    screens.forEach(s => s.hidden = s !== current);
+    screenSelect.value = current.dataset.screen;
+    history.replaceState(null, '', '#' + current.dataset.screen);
+    buildStates();
+    if (window.onScreen) window.onScreen(current.dataset.screen);
+  }
+
+  function buildStates() {
+    const declared = (current.dataset.states || '').split(',').map(x => x.trim()).filter(Boolean);
+    currentStates = ['Default', ...declared.filter(name => name !== 'Default')];
+    stateSelect.innerHTML = '';
+    currentStates.forEach(name => {
+      const option = document.createElement('option');
+      option.textContent = name;
+      option.value = name;
+      stateSelect.append(option);
+    });
+    applyState('Default');
+  }
+
+  function applyState(name) {
+    const active = currentStates.includes(name) ? name : 'Default';
+    current.querySelectorAll('[data-when]').forEach(el => {
+      el.hidden = !el.dataset.when.split(',').map(x => x.trim()).includes(active);
+    });
+    stateSelect.value = active;
+    if (window.onState) window.onState(current.dataset.screen, active);
+  }
+  stateSelect.onchange = () => applyState(stateSelect.value);
+
+  window.prototypeShell = {
+    showScreen: show,
+    setState: applyState,
+    getScreen: () => current?.dataset.screen,
+    getState: () => stateSelect.value
+  };
+
+  const VPS = ['full', '390', '768'];
+  let vp = VPS.find(v => document.body.classList.contains('sh-vp-' + v)) || 'full';
+  function applyVp() {
+    VPS.forEach(v => document.body.classList.toggle('sh-vp-' + v, v === vp && v !== 'full'));
+    vpBtn.textContent = 'vp: ' + vp + ' (m)';
+    vpBtn.classList.toggle('on', vp !== 'full');
+    if (window.onResize) requestAnimationFrame(window.onResize);
+  }
+  vpBtn.onclick = () => { vp = VPS[(VPS.indexOf(vp) + 1) % VPS.length]; applyVp(); };
+
+  const hasDark = [...document.styleSheets].some(sheet => {
+    try {
+      return [...sheet.cssRules].some(rule => (rule.selectorText || '')
+        .split(',').some(part => /\.sh-theme-dark$/.test(part.trim())));
+    } catch { return false }
+  });
+  let dark = false;
+  function applyTheme() {
+    document.documentElement.classList.toggle('sh-theme-dark', dark);
+    document.body.classList.toggle('sh-theme-dark', dark);
+    themeBtns.forEach(b => b.classList.toggle('on', (b.dataset.theme === 'dark') === dark));
+  }
+  themeCtl.hidden = !hasDark;
+  themeBtns.forEach(b => b.onclick = () => { dark = b.dataset.theme === 'dark'; applyTheme(); });
+  applyTheme();
+
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const i = screens.indexOf(current);
+    if (e.key === 'ArrowRight') show(screens[(i + 1) % screens.length].dataset.screen);
+    if (e.key === 'ArrowLeft') show(screens[(i - 1 + screens.length) % screens.length].dataset.screen);
+    if (e.key === 'm') vpBtn.click();
+    if (e.key === 't' && !themeCtl.hidden) { dark = !dark; applyTheme(); }
+  });
+
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+</script>
+
+<script>
+/* ───────── Sim Tour 프로토타입 로직 (더미 데이터, 외부 의존 없음) ───────── */
+const PLACES = [
+  { id:'eiffel',  name:'에펠탑',          lat:48.8584, lon:2.2945, stay:120, price:29, note:'전망대 · 약 2시간', h:70 },
+  { id:'louvre',  name:'루브르 박물관',   lat:48.8606, lon:2.3376, stay:150, price:22, note:'미술관 · 약 2.5시간', h:16 },
+  { id:'orsay',   name:'오르세 미술관',   lat:48.8600, lon:2.3266, stay:90,  price:16, note:'미술관 · 약 1.5시간', h:14 },
+  { id:'notre',   name:'노트르담 일대',   lat:48.8530, lon:2.3499, stay:60,  price:0,  note:'시테섬 · 약 1시간', h:30 },
+  { id:'arc',     name:'개선문',          lat:48.8738, lon:2.2950, stay:60,  price:16, note:'전망대 · 약 1시간', h:34 },
+  { id:'opera',   name:'오페라 가르니에', lat:48.8719, lon:2.3316, stay:60,  price:14, note:'극장 투어 · 약 1시간', h:20 },
+  { id:'montm',   name:'몽마르트르 언덕', lat:48.8867, lon:2.3431, stay:90,  price:0,  note:'산책 · 약 1.5시간', h:22 },
+  { id:'defense', name:'라 데팡스',       lat:48.8924, lon:2.2360, stay:90,  price:0,  note:'신개선문 · 약 1.5시간', h:40 },
+];
+/* 이동 수단: 준비된 장소 쌍 데이터 우선, 없으면 거리 구간으로 결정 (예시 값) */
+const MODES = {
+  walk:  { icon:'🚶', name:'도보',   speed:75,  wait:0,  dash:[2,8],   fare:()=>0 },
+  bike:  { icon:'🚲', name:'자전거', speed:220, wait:5,  dash:[10,6],  fare:(a,c)=>1.9*a+0.95*c },
+  bus:   { icon:'🚌', name:'버스',   speed:300, wait:8,  dash:[],      fare:(a,c)=>2.15*a+1.07*c },
+  metro: { icon:'🚇', name:'지하철', speed:480, wait:8,  dash:[16,6],  fare:(a,c)=>2.15*a+1.07*c },
+  taxi:  { icon:'🚕', name:'택시',   speed:420, wait:3,  dash:[4,4],   fare:(a,c,km)=>Math.ceil((a+c)/4)*(7+2.1*km) },
+  train: { icon:'🚆', name:'기차(RER)', speed:900, wait:12, dash:[22,5,3,5], fare:(a,c)=>4.5*a+2.25*c },
+};
+const PAIR_MODE = { 'eiffel>louvre':'bus','louvre>orsay':'walk','orsay>notre':'bike','arc>opera':'metro','opera>montm':'taxi','montm>defense':'train' };
+function pickMode(a,b,dist){
+  const k = PAIR_MODE[a.id+'>'+b.id]; if (k) return k;
+  return dist<1300?'walk': dist<2000?'bike': dist<3000?'bus': dist<3600?'metro': dist<4400?'taxi':'train';
+}
+const RIVER = [[48.843,2.255],[48.851,2.275],[48.8605,2.2935],[48.8640,2.3150],[48.8590,2.3350],[48.8545,2.3499],[48.8460,2.3700]];
+const L0 = { lat:48.8584, lon:2.2945 };
+const toM = (lat,lon) => ({ x:(lon-L0.lon)*111320*Math.cos(L0.lat*Math.PI/180), y:(lat-L0.lat)*110574 });
+PLACES.forEach(p => Object.assign(p, toM(p.lat,p.lon)));
+const byId = Object.fromEntries(PLACES.map(p => [p.id,p]));
+
+const $ = id => document.getElementById(id);
+const fmtT = m => { m = Math.round(m); return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0') };
+const fmtDur = m => m>=60 ? Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'') : m+'분';
+const eur = v => '€'+(Math.round(v*100)/100).toLocaleString('ko-KR',{minimumFractionDigits:0,maximumFractionDigits:2});
+
+/* 입력 */
+const input = { adult:2, child:2, sel:new Set(PLACES.map(p=>p.id)) };
+$('places').innerHTML = PLACES.map(p =>
+  `<label class="place" data-component="Checkbox"><input type="checkbox" value="${p.id}" ${input.sel.has(p.id)?'checked':''}><span><b>${p.name}</b><small>${p.note}${p.price?` · 입장 ${eur(p.price)}`:' · 무료'}</small></span></label>`).join('');
+
+function nights(){
+  const a=new Date($('d-start').value), b=new Date($('d-end').value);
+  return Math.round((b-a)/864e5);
+}
+function validate(){
+  const n = nights(), err = $('input-err');
+  let msg = '';
+  if (isNaN(n)) msg = '출발일과 귀국일을 모두 입력해 주세요.';
+  else if (n < 1) msg = '귀국일은 출발일보다 늦어야 합니다.';
+  else if (n > 7) msg = '여행 기간은 최대 7박까지 지원합니다.';
+  else if (input.sel.size < 1) msg = '';
+  err.hidden = !msg; err.textContent = msg;
+  $('nights-badge').textContent = isNaN(n)||n<1 ? '기간 확인' : `${n}박 ${n+1}일`;
+  $('make-plan').disabled = !!msg || input.sel.size < 1;
+  return !(msg || input.sel.size<1);
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-step]');
+  if (!s) return;
+  const [k,d] = s.dataset.step.split(':'); const dv = +d;
+  const nv = input[k] + dv;
+  const adult = k==='adult'?nv:input.adult, child = k==='child'?nv:input.child;
+  if (adult<1 || child<0 || adult+child>8) return;
+  input[k] = nv; $('n-adult').textContent = input.adult; $('n-child').textContent = input.child;
+});
+$('places').addEventListener('change', e => {
+  e.target.checked ? input.sel.add(e.target.value) : input.sel.delete(e.target.value);
+  prototypeShell.setState(input.sel.size ? 'Default' : '장소 미선택');
+  validate();
+});
+['d-start','d-end'].forEach(id => $(id).addEventListener('input', validate));
+
+/* 계획 조립 (결정적) */
+let plan = null;
+function buildPlan(){
+  const n = nights(), D = n+1;
+  const sel = PLACES.filter(p => input.sel.has(p.id));
+  const per = Math.ceil(sel.length / D);
+  const start = new Date($('d-start').value);
+  const days = [];
+  for (let d=0; d<D; d++){
+    const stops = sel.slice(d*per, d*per+per);
+    const date = new Date(start.getTime()+d*864e5);
+    const items = []; let clock = 9*60, cost = 0, prev = null;
+    stops.forEach(p => {
+      let move = null;
+      if (prev){
+        const dist = Math.hypot(p.x-prev.x, p.y-prev.y);
+        const mode = pickMode(prev,p,dist), M = MODES[mode];
+        const mins = Math.round(M.wait + dist/M.speed);
+        const fare = M.fare(input.adult, input.child, dist/1000);
+        move = { mode, mins, fare, from:prev, to:p, start:clock };
+        clock += mins; cost += fare;
+      }
+      const price = p.price*input.adult + p.price*0.5*input.child;
+      items.push({ move, place:p, start:clock, stay:p.stay, price });
+      clock += p.stay; cost += price; prev = p;
+    });
+    days.push({ day:d+1, date, items, end:clock, cost });
+  }
+  plan = { nights:n, days, total:days.reduce((a,x)=>a+x.cost,0) };
+  renderPlan(); buildTimeline(); resetSim();
+}
+function renderPlan(){
+  const wd = ['일','월','화','수','목','금','토'];
+  const f = d => `${d.getMonth()+1}/${d.getDate()}(${wd[d.getDay()]})`;
+  $('plan-title').textContent = `파리 ${plan.nights}박 ${plan.nights+1}일`;
+  $('plan-sub').textContent = `${f(plan.days[0].date)} – ${f(plan.days.at(-1).date)} · 성인 ${input.adult}명${input.child?` · 어린이 ${input.child}명`:''}`;
+  const stops = plan.days.reduce((a,d)=>a+d.items.length,0);
+  $('plan-summary').innerHTML =
+    `<div><small>예상 총비용</small><strong>${eur(plan.total)}</strong></div>
+     <div><small>방문 장소</small><strong>${stops}곳</strong></div>
+     <div><small>인원</small><strong>${input.adult+input.child}명</strong></div>`;
+  $('plan-days').innerHTML = plan.days.map(d => `
+    <div class="card day" data-component="Card">
+      <h2>Day ${d.day} <span class="badge" data-component="Badge">${f(d.date)}</span><span class="sub" style="margin-left:auto;font-weight:400">${d.items.length?eur(d.cost):''}</span></h2>
+      ${d.items.length ? `<ul class="tl">${d.items.map(it => `
+        ${it.move ? `<li><span class="t">${fmtT(it.move.start)}</span><span class="move">${MODES[it.move.mode].icon} ${MODES[it.move.mode].name} ${fmtDur(it.move.mins)} · ${it.move.from.name} → ${it.move.to.name}</span><span class="cost">${it.move.fare?eur(it.move.fare):'무료'}</span></li>`:''}
+        <li><span class="t">${fmtT(it.start)}</span><span><b>${it.place.name}</b> <span class="sub">· ${fmtDur(it.stay)}</span></span><span class="cost">${it.price?eur(it.price):'무료'}</span></li>`).join('')}</ul>`
+      : `<p class="sub">자유 일정 — 계획된 장소가 없는 날입니다.</p>`}
+    </div>`).join('');
+}
+$('make-plan').addEventListener('click', () => {
+  if (!validate()) return;
+  prototypeShell.setState('계획 생성 중');
+  $('make-plan').disabled = true;
+  setTimeout(() => {
+    buildPlan(); prototypeShell.setState('Default'); $('make-plan').disabled = false;
+    prototypeShell.showScreen('plan');
+  }, 700);
+});
+
+/* 시뮬레이션 타임라인 */
+let segs = [], total = 0, simT = 0, playing = false, speed = 1, last = 0;
+function buildTimeline(){
+  segs = []; total = 0;
+  plan.days.forEach(d => {
+    let spot = null;
+    d.items.forEach(it => {
+      const p = it.place; let S = STAND[p.id], dir = {x:0,y:1};
+      if (it.move){
+        const dx=p.x-spot.x, dy=p.y-spot.y, Ln=Math.hypot(dx,dy); S=Math.min(S, Ln*0.6); dir={x:dx/Ln,y:dy/Ln};
+      }
+      const sp = { x:p.x-dir.x*S, y:p.y-dir.y*S }, yaw=Math.atan2(dir.x,dir.y);
+      const pitch = Math.min(28*Math.PI/180, Math.atan2(REALH[p.id]*0.45, S));
+      if (it.move) segs.push({kind:'move', day:d.day, a:it.move.from, b:it.move.to, mode:it.move.mode, dur:it.move.mins, clock:it.move.start,
+        pd:Math.max(4,Math.min(12,it.move.mins*0.5)), c0:spot, c1:sp, end:p, yaw});
+      segs.push({kind:'stay', day:d.day, a:p, b:p, dur:it.stay, clock:it.start, pd:3.5, cam:{x:sp.x,y:sp.y,yaw,pitch}});
+      spot = sp;
+    });
+  });
+  segs.forEach(s => { s.t0 = total; total += s.pd; });
+}
+function segAt(t){ return segs.findLast(s => s.t0 <= t) || segs[0]; }
+function resetSim(){ simT = 0; playing = false; ended = false; updateHud(); updatePlayBtn(); draw(); }
+let ended = false;
+
+/* 렌더 */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W=0, H=0, dpr=1, fit=null;
+function css(name){ return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function layout(){
+  dpr = Math.min(devicePixelRatio||1, 2);
+  const r = cv.getBoundingClientRect(); if(!r.width) return;
+  W = cv.width = Math.round(r.width*dpr); H = cv.height = Math.round(r.height*dpr);
+  const iso = (x,y) => ({ u:(x + y)*1, v:(x - y)*0.5 });         // x 동쪽, y 북쪽 → 북쪽이 화면 위 오른쪽
+  const pad = 650, xs = PLACES.map(p=>p.x), ys = PLACES.map(p=>p.y);
+  const bx0=Math.min(...xs)-pad, bx1=Math.max(...xs)+pad, by0=Math.min(...ys)-pad, by1=Math.max(...ys)+pad;
+  const cs = [[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]].map(([x,y])=>iso(x,y));
+  const us=cs.map(c=>c.u), vs=cs.map(c=>c.v);
+  const u0=Math.min(...us),u1=Math.max(...us),v0=Math.min(...vs),v1=Math.max(...vs);
+  const s = Math.min(W*0.94/(u1-u0), H*0.8/(v1-v0));
+  fit = { s, ox:(W-(u1-u0)*s)/2 - u0*s, oy:H*0.14 + (H*0.8-(v1-v0)*s)/2 - v0*s, iso, box:[bx0,bx1,by0,by1] };
+}
+const P = (x,y) => { const q=fit.iso(x,y); return [fit.ox+q.u*fit.s, fit.oy+q.v*fit.s]; };
+window.onResize = () => { layout(); draw(); };
+addEventListener('resize', () => window.onResize());
+
+function charPos(){
+  const s = segAt(simT), f = s.pd ? Math.min(1,(simT-s.t0)/s.pd) : 0;
+  return { x:s.a.x+(s.b.x-s.a.x)*f, y:s.a.y+(s.b.y-s.a.y)*f, s, f };
+}
+function draw3(){
+  const fg=css('--foreground'), muted=css('--muted-foreground'), primary=css('--primary'), card=css('--card'), border=css('--border'), bg=css('--muted');
+  ctx.clearRect(0,0,W,H);
+  const [bx0,bx1,by0,by1]=fit.box;
+  // 지면
+  const g = [[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]].map(([x,y])=>P(x,y));
+  ctx.beginPath(); g.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p)); ctx.closePath();
+  ctx.fillStyle=card; ctx.fill(); ctx.lineWidth=2*dpr; ctx.strokeStyle=border; ctx.stroke();
+  ctx.save(); ctx.clip();
+  // 격자
+  ctx.strokeStyle=border; ctx.lineWidth=1*dpr; ctx.globalAlpha=.6;
+  for(let x=Math.ceil(bx0/500)*500;x<=bx1;x+=500){ctx.beginPath();ctx.moveTo(...P(x,by0));ctx.lineTo(...P(x,by1));ctx.stroke();}
+  for(let y=Math.ceil(by0/500)*500;y<=by1;y+=500){ctx.beginPath();ctx.moveTo(...P(bx0,y));ctx.lineTo(...P(bx1,y));ctx.stroke();}
+  ctx.globalAlpha=1;
+  // 센강
+  ctx.beginPath(); RIVER.forEach(([la,lo],i)=>{const m=toM(la,lo);const p=P(m.x,m.y);i?ctx.lineTo(...p):ctx.moveTo(...p)});
+  ctx.lineWidth=26*fit.s/ (fit.s) * dpr * (W/1200+0.35); ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='oklch(0.82 0.07 235 / 0.75)'; ctx.stroke();
+  ctx.restore();
+
+  // 경로
+  const cur = charPos(), tNow = simT;
+  segs.forEach(s => {
+    if (s.kind!=='move') return;
+    const a=P(s.a.x,s.a.y), b=P(s.b.x,s.b.y);
+    const M=MODES[s.mode], dsh=M.dash.map(v=>v*dpr);
+    ctx.setLineDash(dsh); ctx.lineWidth=4*dpr; ctx.lineCap=s.mode==='walk'?'round':'butt';
+    ctx.strokeStyle=muted; ctx.globalAlpha=.55; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    const done = Math.max(0,Math.min(1,(tNow-s.t0)/s.pd));
+    if (done>0){ ctx.strokeStyle=primary; ctx.globalAlpha=1; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(a[0]+(b[0]-a[0])*done, a[1]+(b[1]-a[1])*done); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.globalAlpha=1;
+    // 경로 중간 라벨: 수단 아이콘 + 소요 시간
+    const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2, txt=`${M.icon} ${s.dur}분`;
+    ctx.font=`600 ${11*dpr*(W/1000+0.55)}px ${css('--font')}`; ctx.textAlign='center';
+    const tw=ctx.measureText(txt).width+12*dpr;
+    ctx.fillStyle=card; ctx.strokeStyle=done>0?primary:border; ctx.lineWidth=1.5*dpr;
+    ctx.beginPath(); ctx.roundRect(mx-tw/2,my-10*dpr,tw,20*dpr,10*dpr); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=fg; ctx.textBaseline='middle'; ctx.fillText(txt,mx,my+1*dpr); ctx.textBaseline='alphabetic';
+  });
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+
+  // 장소 (뒤→앞 순서로 그려 겹침 처리)
+  const order = [...PLACES].sort((a,b)=>(a.x-a.y)-(b.x-b.y));
+  const sel = [...new Set(segs.map(s=>s.a.id).concat(segs.map(s=>s.b.id)))];
+  order.forEach(p => {
+    const on = sel.includes(p.id), [px,py]=P(p.x,p.y), u=dpr*(W/1100+0.5);
+    ctx.globalAlpha = on?1:.35;
+    ctx.fillStyle='rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(px,py+2*u,16*u,7*u,0,0,7); ctx.fill();
+    if (p.id==='eiffel') drawTower(px,py,u,fg,on?primary:muted,css('--background'));
+    else {
+      const w=13*u,h=p.h*u*0.55;
+      ctx.fillStyle=on?primary:muted; ctx.beginPath(); ctx.moveTo(px-w,py); ctx.lineTo(px-w,py-h); ctx.lineTo(px,py-h-w*.5); ctx.lineTo(px+w,py-h); ctx.lineTo(px+w,py); ctx.lineTo(px,py+w*.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.22)'; ctx.beginPath(); ctx.moveTo(px,py+w*.5); ctx.lineTo(px+w,py); ctx.lineTo(px+w,py-h); ctx.lineTo(px,py-h+w*.5); ctx.fill();
+    }
+    const topY = py-(p.id==='eiffel'?78*u:p.h*u*0.55+16*u);
+    ctx.font=`${600} ${12*dpr*(W/1000+0.55)}px ${css('--font')}`; ctx.textAlign='center';
+    const tw=ctx.measureText(p.name).width+14*dpr;
+    ctx.fillStyle=card; ctx.strokeStyle=border; ctx.lineWidth=1*dpr;
+    ctx.beginPath(); ctx.roundRect(px-tw/2, topY-20*dpr, tw, 20*dpr, 6*dpr); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=fg; ctx.fillText(p.name, px, topY-6*dpr);
+    ctx.globalAlpha=1;
+  });
+
+  // 내 위치: 평소/도보는 사람 모양, 그 외 이동은 수단 아이콘
+  const [cx,cy]=P(cur.x,cur.y), u=dpr*(W/1100+0.5);
+  const moving = playing && cur.s.kind==='move', ph = performance.now()/140;
+  const mode = cur.s.kind==='move' ? cur.s.mode : null;
+  ctx.fillStyle='rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(cx,cy+2*u,9*u,3.5*u,0,0,7); ctx.fill();
+  if (!mode || mode==='walk'){
+    const sw = moving ? Math.sin(ph)*5*u : 0, bob = moving ? Math.abs(Math.sin(ph))*1.5*u : 0;
+    ctx.strokeStyle=primary; ctx.lineWidth=3*dpr; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(cx,cy-12*u-bob); ctx.lineTo(cx-sw,cy);            // 다리
+    ctx.moveTo(cx,cy-12*u-bob); ctx.lineTo(cx+sw,cy);
+    ctx.moveTo(cx,cy-12*u-bob); ctx.lineTo(cx,cy-24*u-bob);                      // 몸통
+    ctx.moveTo(cx,cy-21*u-bob); ctx.lineTo(cx+sw*0.8,cy-14*u-bob);               // 팔
+    ctx.moveTo(cx,cy-21*u-bob); ctx.lineTo(cx-sw*0.8,cy-14*u-bob); ctx.stroke();
+    ctx.fillStyle=card; ctx.lineWidth=2.5*dpr; ctx.beginPath(); ctx.arc(cx,cy-29*u-bob,5*u,0,7); ctx.fill(); ctx.stroke();
+  } else {
+    const bob = moving ? Math.abs(Math.sin(ph*0.8))*3*u : 0, r=13*u;
+    ctx.fillStyle=card; ctx.strokeStyle=primary; ctx.lineWidth=3*dpr;
+    ctx.beginPath(); ctx.arc(cx,cy-16*u-bob,r,0,7); ctx.fill(); ctx.stroke();
+    ctx.font=`${17*u}px ${css('--font')}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle=fg; ctx.fillText(MODES[mode].icon, cx, cy-15*u-bob); ctx.textBaseline='alphabetic';
+  }
+}
+function drawTower(px,py,u,fg,col,bgc){
+  const H=72*u, bw=22*u;
+  const lerp=(t,a,b)=>a+(b-a)*t, wAt=t=>lerp(Math.pow(t,0.55),bw,2*u);
+  ctx.strokeStyle=col; ctx.lineWidth=2*dpr;
+  const leg=(sx)=>{ ctx.beginPath(); ctx.moveTo(px+sx*bw, py); for(let i=1;i<=20;i++){const t=i/20; ctx.lineTo(px+sx*wAt(t), py-H*t);} ctx.stroke(); };
+  leg(-1); leg(1);
+  ctx.lineWidth=1.2*dpr; ctx.globalAlpha*=.9;
+  for(let i=1;i<14;i++){ const t=i/14, w=wAt(t); ctx.beginPath(); ctx.moveTo(px-w,py-H*t); ctx.lineTo(px+w,py-H*t); ctx.stroke();
+    if(i<13){ const t2=(i+1)/14,w2=wAt(t2); ctx.beginPath(); ctx.moveTo(px-w,py-H*t); ctx.lineTo(px+w2,py-H*t2); ctx.moveTo(px+w,py-H*t); ctx.lineTo(px-w2,py-H*t2); ctx.stroke(); } }
+  ctx.globalAlpha=1; ctx.lineWidth=3*dpr;
+  [0.1,0.42].forEach(t=>{const w=wAt(t)+2*u; ctx.beginPath(); ctx.moveTo(px-w,py-H*t); ctx.lineTo(px+w,py-H*t); ctx.stroke();});
+  ctx.beginPath(); ctx.moveTo(px,py-H); ctx.lineTo(px,py-H-8*u); ctx.stroke();
+}
+
+/* ───── 1인칭 시점 (눈높이 1.6m, 가로 시야각 90°, 모든 크기는 실제 미터 단위) ───── */
+const LM = {
+  louvre:{ w:220,d:60,h:24, col:[40,35,78] }, orsay:{ w:140,d:45,h:28, col:[35,22,68], arch:true },
+  notre:{ w:48,d:130,h:35, col:[40,10,64], towers:true }, arc:{ w:45,d:22,h:50, col:[40,25,76], gate:true },
+  opera:{ w:100,d:70,h:45, col:[42,25,74], dome:{r:14,z:45,col:[150,35,52]} },
+  montm:{ w:50,d:85,h:40, col:[45,8,95], dome:{r:15,z:40,col:[45,6,97]} },
+  defense:{ w:106,d:106,h:110, col:[210,8,86], hole:true },
+};
+const STAND = { eiffel:270, louvre:170, orsay:130, notre:150, arc:110, opera:120, montm:150, defense:230 };
+const REALH = { eiffel:330, louvre:24, orsay:28, notre:69, arc:50, opera:60, montm:83, defense:110 };
+let camYaw = null;
+const hash = n => { n = Math.sin(n*127.1+311.7)*43758.5453; return n-Math.floor(n); };
+const FOGC = [205,45,84];
+const hsl = ([h,s,l], fog=0) => `hsl(${h+(FOGC[0]-h)*fog*.6} ${s+(FOGC[1]-s)*fog} ${l+(FOGC[2]-l)*fog}%)`;
+const wrapA = a => { while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI; return a; };
+const EYE = { walk:1.6, bike:1.75, bus:2.6, metro:1.5, taxi:1.2, train:3.2 };
+
+let C = null;
+function setCam(){
+  const s = segAt(simT), f = s.pd ? Math.min(1,(simT-s.t0)/s.pd) : 0, ph = performance.now()/260;
+  let x,y,yaw,pitch,eye;
+  if (s.kind==='stay'){
+    x=s.cam.x; y=s.cam.y; yaw=s.cam.yaw+Math.sin(performance.now()/2600)*0.16; pitch=s.cam.pitch; eye=1.6;
+  } else {
+    const e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;               // 출발·도착 완만하게
+    x=s.c0.x+(s.c1.x-s.c0.x)*e; y=s.c0.y+(s.c1.y-s.c0.y)*e; yaw=s.yaw; pitch=0.03; eye=EYE[s.mode];
+    if (playing && (s.mode==='walk'||s.mode==='bike')) eye += Math.sin(ph*(s.mode==='walk'?1:.7)*6)*0.045;
+  }
+  if (camYaw===null) camYaw=yaw;
+  camYaw += wrapA(yaw-camYaw)*0.08;
+  const Y = camYaw + look.yaw, Pt = Math.max(-0.6,Math.min(0.9,pitch+look.pitch));
+  C = { x,y,eye, yaw:Y, fx:Math.sin(Y), fy:Math.cos(Y), rx:Math.cos(Y), ry:-Math.sin(Y), cp:Math.cos(Pt), sp:Math.sin(Pt), pitch:Pt, s, f };
+  C.F = (W/2)/Math.tan(45*Math.PI/180);                        // 가로 90°
+}
+function cam3(x,y,z){
+  const dx=x-C.x, dy=y-C.y, dz=z-C.eye;
+  const xc=dx*C.rx+dy*C.ry, zc=dx*C.fx+dy*C.fy;
+  return [xc, dz*C.cp - zc*C.sp, zc*C.cp + dz*C.sp];
+}
+const proj = q => [W/2 + q[0]/q[2]*C.F, H/2 - q[1]/q[2]*C.F];
+function clipNear(poly, n=0.4){
+  const out=[];
+  for (let i=0;i<poly.length;i++){
+    const a=poly[i], b=poly[(i+1)%poly.length], ain=a[2]>=n, bin=b[2]>=n;
+    if (ain) out.push(a);
+    if (ain!==bin){ const t=(n-a[2])/(b[2]-a[2]); out.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, n]); }
+  }
+  return out;
+}
+function poly3(pts, fill, stroke, lw=1){
+  const q = clipNear(pts.map(p=>cam3(p[0],p[1],p[2])));
+  if (q.length<3) return;
+  ctx.beginPath(); q.map(proj).forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();
+  if (fill){ ctx.fillStyle=fill; ctx.fill(); }
+  if (stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=lw*dpr; ctx.stroke(); }
+}
+function line3(a,b,col,lw){
+  let p=cam3(...a), q=cam3(...b);
+  if (p[2]<0.4 && q[2]<0.4) return;
+  if (p[2]<0.4){ const t=(0.4-p[2])/(q[2]-p[2]); p=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,0.4]; }
+  if (q[2]<0.4){ const t=(0.4-q[2])/(p[2]-q[2]); q=[q[0]+(p[0]-q[0])*t,q[1]+(p[1]-q[1])*t,0.4]; }
+  const A=proj(p), B=proj(q);
+  ctx.strokeStyle=col; ctx.lineWidth=lw*dpr; ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke();
+}
+const depthOf = (x,y) => (x-C.x)*C.fx+(y-C.y)*C.fy;
+
+/* 방향 있는 상자: 중심(cx,cy), 길이축 u, 가로 w, 세로 d, 높이 h */
+function drawBox(cx,cy,ux,uy,w,d,h,col,o={}){
+  const nx=-uy, ny=ux, z0=o.z0||0, dist=Math.hypot(cx-C.x,cy-C.y), fog=Math.min(.85,Math.max(0,(dist-200)/1500));
+  const hw=w/2, hd=d/2;
+  const cr=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([a,b])=>[cx+ux*a+nx*b, cy+uy*a+ny*b]);
+  const faces=[[0,1,[0,-1]],[1,2,[1,0]],[2,3,[0,1]],[3,0,[-1,0]]];
+  faces.map(([i,j,n])=>{ const mx=(cr[i][0]+cr[j][0])/2, my=(cr[i][1]+cr[j][1])/2;
+      const wx=ux*n[0]+nx*n[1], wy=uy*n[0]+ny*n[1];
+      return { i,j,wx,wy,mx,my, dd:(mx-C.x)*C.fx+(my-C.y)*C.fy, vis:wx*(C.x-mx)+wy*(C.y-my)>0 }; })
+    .filter(f=>f.vis).sort((a,b)=>b.dd-a.dd).forEach(f=>{
+      const shade = .5+.5*(f.wx*0.5+f.wy*0.8);
+      const c=[col[0],col[1],col[2]*(0.82+0.18*shade)];
+      const A=cr[f.i], B=cr[f.j];
+      poly3([[A[0],A[1],z0],[B[0],B[1],z0],[B[0],B[1],z0+h],[A[0],A[1],z0+h]], hsl(c,fog));
+      if (dist<160 && o.windows!==false){
+        for (let k=1;k<Math.floor(h/3.4);k++){ const z=z0+k*3.4; line3([A[0],A[1],z],[B[0],B[1],z],'rgba(60,50,40,.28)',1); }
+        const n=Math.floor(Math.hypot(B[0]-A[0],B[1]-A[1])/3.2);
+        for (let m=1;m<n;m++){ const t=m/n, px=A[0]+(B[0]-A[0])*t, py=A[1]+(B[1]-A[1])*t; line3([px,py,z0+1],[px,py,z0+h-1],'rgba(60,50,40,.16)',1); }
+      }
+      if (o.inset){
+        const k=.18, P1=[A[0]+(B[0]-A[0])*k, A[1]+(B[1]-A[1])*k], P2=[A[0]+(B[0]-A[0])*(1-k), A[1]+(B[1]-A[1])*(1-k)];
+        poly3([[P1[0],P1[1],z0+h*.12],[P2[0],P2[1],z0+h*.12],[P2[0],P2[1],z0+h*.88],[P1[0],P1[1],z0+h*.88]], hsl([210,25,40],fog));
+      }
+      if (o.arch){
+        const k=.38, P1=[A[0]+(B[0]-A[0])*k, A[1]+(B[1]-A[1])*k], P2=[A[0]+(B[0]-A[0])*(1-k), A[1]+(B[1]-A[1])*(1-k)];
+        poly3([[P1[0],P1[1],z0],[P2[0],P2[1],z0],[P2[0],P2[1],z0+h*.62],[P1[0],P1[1],z0+h*.62]], hsl([30,15,22],fog));
+      }
+    });
+}
+function dome3(x,y,z,r,col){
+  const q=cam3(x,y,z); if(q[2]<2) return; const p=proj(q), rr=r/q[2]*C.F, fog=Math.min(.85,Math.max(0,(q[2]-200)/1500));
+  ctx.fillStyle=hsl(col,fog); ctx.beginPath(); ctx.arc(p[0],p[1],rr,Math.PI,0); ctx.closePath(); ctx.fill();
+}
+function drawEiffel(p){
+  const out=h=>3+59.5*Math.exp(-h/85), L=[];
+  for (let h=0; h<=300; h+=15) L.push(h);
+  const dist=Math.hypot(p.x-C.x,p.y-C.y), fog=Math.min(.7,Math.max(0,(dist-250)/1800));
+  const col=hsl([25,35,32],fog), faint=hsl([25,35,38],fog);
+  const cor=(h,i)=>{ const w=out(h); return [p.x+(i===0||i===3?-w:w), p.y+(i<2?-w:w), h]; };
+  for (let k=0;k<L.length-1;k++){
+    const h0=L[k], h1=L[k+1];
+    for (let i=0;i<4;i++){
+      const j=(i+1)%4, a0=cor(h0,i), a1=cor(h1,i), b0=cor(h0,j), b1=cor(h1,j);
+      const mx=(a0[0]+b0[0])/2, my=(a0[1]+b0[1])/2;
+      if ((mx-p.x)*(C.x-p.x)+(my-p.y)*(C.y-p.y) > -2000 || true){
+        poly3([a0,b0,b1,a1], `hsla(25,35,40%,.10)`);
+        line3(a0,b1,faint,1); line3(b0,a1,faint,1);
+      }
+      line3(a0,a1,col,2.2);
+      if (k%2===0) line3(a0,b0,faint,1.2);
+    }
+  }
+  [57.6,115.7,276.1].forEach((h,ix)=>{ const w=out(h)+4, d=ix===2?7:11;
+    for (let i=0;i<4;i++){ const j=(i+1)%4, a=cor(h,i), b=cor(h,j);
+      poly3([[a[0],a[1],h-d/2],[b[0],b[1],h-d/2],[b[0],b[1],h+d/2],[a[0],a[1],h+d/2]], hsl([25,30,26],fog)); } });
+  line3([p.x,p.y,300],[p.x,p.y,330],col,2);
+}
+function sceneItems(){
+  const items=[], seen=new Set();
+  const near = p => Math.hypot(p.x-C.x,p.y-C.y) < 2600;
+  // 랜드마크
+  PLACES.forEach(p => { if(!near(p)) return;
+    items.push({ d:depthOf(p.x,p.y), p, fn:()=>{
+      if (p.id==='eiffel'){ drawEiffel(p); return; }
+      const L=LM[p.id];
+      if (L.towers){ drawBox(p.x,p.y,1,0,L.w,L.d,L.h,L.col,{windows:false});
+        [-14,14].forEach(dx=>drawBox(p.x+dx,p.y-L.d/2+8,1,0,16,16,69,L.col,{windows:false})); }
+      else drawBox(p.x,p.y,1,0,L.w,L.d,L.h,L.col,{arch:L.gate,inset:L.hole,windows:p.id==='louvre'});
+      if (L.dome) dome3(p.x,p.y,L.dome.z,L.dome.r,L.dome.col);
+    }});
+  });
+  // 도로변 건물
+  segs.forEach((s,si)=>{
+    if (s.kind!=='move') return;
+    const dx=s.end.x-s.c0.x, dy=s.end.y-s.c0.y, Ln=Math.hypot(dx,dy), ux=dx/Ln, uy=dy/Ln, nx=-uy, ny=ux;
+    const tc=(C.x-s.c0.x)*ux+(C.y-s.c0.y)*uy;
+    const step=26, i0=Math.max(3,Math.floor((tc-120)/step)), i1=Math.min(Math.floor((Ln-70)/step), Math.floor((tc+900)/step));
+    for (let i=i0;i<=i1;i++) for (const side of [-1,1]){
+      const k=si*1000+i*2+(side>0?1:0), r1=hash(k), r2=hash(k+.3), r3=hash(k+.6);
+      if (r1<.1 || i%7===0) continue;
+      const w=20+r2*8, d=13+r3*6, h=17+r1*6, off=side*(6+4+d/2);
+      const cx=s.c0.x+ux*i*step+nx*off, cy=s.c0.y+uy*i*step+ny*off;
+      if (PLACES.some(p=>Math.hypot(cx-p.x,cy-p.y)<(p.id==='eiffel'?200:90))) continue;
+      const dd=depthOf(cx,cy); if (dd<-30) continue;
+      items.push({ d:dd, fn:()=>{
+        const base=[40+r2*8, 22+r3*14, 79+r1*8];
+        drawBox(cx,cy,ux,uy,w,d,h,base);
+        drawBox(cx,cy,ux,uy,w-1.5,d-1.5,5,[215,8,36],{z0:h,windows:false});
+      }});
+    }
+  });
+  return items.sort((a,b)=>b.d-a.d);
+}
+function drawRoads(){
+  segs.forEach(s=>{
+    if (s.kind!=='move') return;
+    const dx=s.end.x-s.c0.x, dy=s.end.y-s.c0.y, Ln=Math.hypot(dx,dy), ux=dx/Ln, uy=dy/Ln, nx=-uy, ny=ux;
+    const quad=(a,b,w,col)=>poly3([[s.c0.x+ux*a+nx*w,s.c0.y+uy*a+ny*w,0],[s.c0.x+ux*b+nx*w,s.c0.y+uy*b+ny*w,0],[s.c0.x+ux*b-nx*w,s.c0.y+uy*b-ny*w,0],[s.c0.x+ux*a-nx*w,s.c0.y+uy*a-ny*w,0]],col);
+    const tc=(C.x-s.c0.x)*ux+(C.y-s.c0.y)*uy;
+    if (tc<-1500 || tc>Ln+1500) return;
+    const a=Math.max(0,tc-400), b=Math.min(Ln,tc+1200);
+    quad(a,b,10,'hsl(40 8% 74%)');                  // 보도
+    quad(a,b,6,'hsl(220 6% 36%)');                  // 차도
+    for (let t=Math.ceil(a/9)*9; t<b; t+=9){        // 중앙선
+      poly3([[s.c0.x+ux*t+nx*.15,s.c0.y+uy*t+ny*.15,0.02],[s.c0.x+ux*(t+3.5)+nx*.15,s.c0.y+uy*(t+3.5)+ny*.15,0.02],[s.c0.x+ux*(t+3.5)-nx*.15,s.c0.y+uy*(t+3.5)-ny*.15,0.02],[s.c0.x+ux*t-nx*.15,s.c0.y+uy*t-ny*.15,0.02]],'hsl(50 60% 88%)');
+    }
+  });
+}
+function drawTunnel(){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#15161a'); g.addColorStop(1,'#2a2c33');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const off=((C.f*total*3)%8+8)%8, vx=W/2, vy=H/2+C.pitch*C.F*.2;
+  for (let z=60; z>1; z-=2){
+    const zz=z-off%2+ (off>=2?0:0), sc=C.F/Math.max(.5,zz), hw=2.1*sc, top=2.6*sc, bot=1.4*sc;
+    ctx.strokeStyle=`rgba(190,190,200,${Math.min(.55,.9/ (zz/6+1))})`; ctx.lineWidth=1.5*dpr;
+    ctx.strokeRect(vx-hw, vy-top, hw*2, top+bot);
+    if (Math.round(z/2)%3===0){ ctx.fillStyle='rgba(255,250,200,.9)'; ctx.fillRect(vx-hw*.15, vy-top, hw*.3, 3*dpr*Math.min(4,sc/60)); }
+  }
+  ctx.strokeStyle='#8d8f98'; ctx.lineWidth=2*dpr;
+  [-.7,.7].forEach(x=>{ ctx.beginPath(); ctx.moveTo(vx+x*C.F/.6, H); ctx.lineTo(vx+x*3, vy+2); ctx.stroke(); });
+}
+function drawVehicleFrame(mode){
+  if (mode==='bike'){ ctx.strokeStyle='rgba(30,30,34,.9)'; ctx.lineWidth=6*dpr; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(W*.36,H*.97); ctx.lineTo(W*.4,H*.9); ctx.lineTo(W*.6,H*.9); ctx.lineTo(W*.64,H*.97); ctx.stroke(); return; }
+  if (mode!=='bus' && mode!=='taxi' && mode!=='train' && mode!=='metro') return;
+  ctx.fillStyle='rgba(22,22,26,.92)';
+  ctx.fillRect(0,0,W,H*.07); ctx.fillRect(0,H*.9,W,H*.1);
+  ctx.fillRect(0,0,W*.03,H); ctx.fillRect(W*.97,0,W*.03,H);
+  if (mode==='bus'||mode==='train'){ ctx.fillRect(W*.33,0,W*.012,H); ctx.fillRect(W*.66,0,W*.012,H); }
+  if (mode==='taxi'){ ctx.fillRect(W*.495,0,W*.01,H*.18); ctx.fillStyle='rgba(255,200,40,.95)'; ctx.fillRect(W*.45,H*.9-14*dpr,W*.1,12*dpr); }
+}
+function draw1st(){
+  setCam();
+  const s=C.s, mode = s.kind==='move' ? s.mode : null;
+  if (mode==='metro'){ drawTunnel(); drawVehicleFrame('metro'); return; }
+  const hy = H/2 + Math.tan(C.pitch)*C.F;
+  const sky=ctx.createLinearGradient(0,Math.min(0,hy-H),0,hy); sky.addColorStop(0,'hsl(212 62% 62%)'); sky.addColorStop(1,hsl(FOGC));
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,Math.max(0,Math.min(H,hy)));
+  ctx.fillStyle='hsl(42 10% 63%)'; ctx.fillRect(0,Math.max(0,hy),W,H-Math.max(0,hy));
+  const haze=ctx.createLinearGradient(0,hy-4*dpr,0,hy+90*dpr); haze.addColorStop(0,hsl(FOGC)); haze.addColorStop(1,'hsla(42 10% 63% / 0)');
+  ctx.fillStyle=haze; ctx.fillRect(0,hy-4*dpr,W,94*dpr);
+  drawRoads();
+  sceneItems().forEach(it=>it.fn());
+  // 랜드마크 이름표
+  PLACES.forEach(p=>{
+    const q=cam3(p.x,p.y,REALH[p.id]+18), hd=Math.hypot(p.x-C.x,p.y-C.y); if (q[2]<20||hd>3500) return;
+    const [x,y]=proj(q); if (x<-100||x>W+100) return;
+    ctx.font=`600 ${13*dpr}px ${css('--font')}`; ctx.textAlign='center';
+    const t=`${p.name} · ${hd>=1000?(hd/1000).toFixed(1)+'km':Math.round(hd)+'m'}`, tw=ctx.measureText(t).width+14*dpr;
+    ctx.fillStyle='rgba(255,255,255,.92)'; ctx.strokeStyle='rgba(0,0,0,.15)'; ctx.lineWidth=1*dpr;
+    ctx.beginPath(); ctx.roundRect(x-tw/2,y-18*dpr,tw,22*dpr,7*dpr); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#222'; ctx.fillText(t,x,y-3*dpr);
+  });
+  drawVehicleFrame(mode);
+}
+
+let viewMode='3rd', view={z:1,tx:0,ty:0}, look={yaw:0,pitch:0};
+function draw(){
+  if (!fit) layout(); if (!fit || !segs.length) return;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
+  if (viewMode==='1st'){ draw1st(); return; }
+  ctx.setTransform(view.z,0,0,view.z,view.tx,view.ty); draw3(); ctx.setTransform(1,0,0,1,0,0);
+}
+
+/* HUD / 컨트롤 */
+function updateHud(){
+  if (!segs.length) return;
+  const s = segAt(simT), f = s.pd?Math.min(1,(simT-s.t0)/s.pd):0;
+  $('hud-day').textContent = `Day ${s.day}`;
+  $('hud-clock').textContent = fmtT(s.clock + s.dur*f);
+  $('hud-seg').textContent = s.kind==='stay' ? `${s.a.name} 관람 중` : `${MODES[s.mode].icon} ${MODES[s.mode].name} 이동 · ${s.a.name} → ${s.b.name}`;
+  $('prog').style.width = (total? simT/total*100 : 0)+'%';
+}
+function updatePlayBtn(){
+  $('play').textContent = ended ? '▶ 다시 재생' : playing ? '❚❚ 일시정지' : '▶ 재생';
+}
+function tick(now){
+  if (playing){
+    simT = Math.min(total, simT + (now-last)/1000*speed);
+    if (simT>=total){ playing=false; ended=true; updatePlayBtn(); if(prototypeShell.getScreen()==='sim' && prototypeShell.getState()!=='재생 끝') prototypeShell.setState('재생 끝'); }
+    updateHud();
+  }
+  last = now;
+  if (prototypeShell.getScreen()==='sim') draw();
+  requestAnimationFrame(tick);
+}
+$('play').onclick = () => {
+  if (ended){ simT=0; ended=false; prototypeShell.setState('Default'); }
+  playing = !playing; updatePlayBtn();
+};
+$('restart').onclick = () => { simT=0; ended=false; playing=false; prototypeShell.setState('Default'); updateHud(); updatePlayBtn(); draw(); };
+$('speed').onclick = e => { const b=e.target.closest('button'); if(!b) return; speed=+b.dataset.sp; [...$('speed').children].forEach(x=>x.classList.toggle('on',x===b)); };
+
+const hints={ '3rd':'휠로 확대·축소하고, 드래그해서 지도를 옮깁니다. 더블클릭하면 처음 시점으로 돌아갑니다.', '1st':'눈높이 1.6m, 시야각 90°로 보는 장면입니다. 드래그해서 주위를 둘러보고, 더블클릭하면 정면으로 돌아옵니다.' };
+$('viewmode').onclick = e => { const b=e.target.closest('button'); if(!b) return; viewMode=b.dataset.v; camYaw=null;
+  [...$('viewmode').children].forEach(x=>x.classList.toggle('on',x===b)); $('view-hint').textContent=hints[viewMode]; draw(); };
+let drag=null;
+const cpos = e => { const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; };
+cv.addEventListener('wheel', e => { if(viewMode!=='3rd') return; e.preventDefault();
+  const [mx,my]=cpos(e), nz=Math.min(5,Math.max(0.6,view.z*Math.exp(-e.deltaY*0.0015))), k=nz/view.z;
+  view.tx=mx-(mx-view.tx)*k; view.ty=my-(my-view.ty)*k; view.z=nz; draw(); }, {passive:false});
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const [x,y]=cpos(e); drag={x,y,tx:view.tx,ty:view.ty,ly:look.yaw,lp:look.pitch}; cv.style.cursor='grabbing'; });
+cv.addEventListener('pointermove', e => { if(!drag) return; const [x,y]=cpos(e);
+  if (viewMode==='3rd'){ view.tx=drag.tx+(x-drag.x); view.ty=drag.ty+(y-drag.y); }
+  else { look.yaw=drag.ly-(x-drag.x)/C.F; look.pitch=Math.max(-.6,Math.min(.9,drag.lp+(y-drag.y)/C.F)); }
+  draw(); });
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>{ drag=null; cv.style.cursor='grab'; }));
+cv.addEventListener('dblclick', () => { view={z:1,tx:0,ty:0}; look={yaw:0,pitch:0}; draw(); });
+cv.style.cursor='grab'; cv.style.touchAction='none';
+
+window.onScreen = slug => {
+  if (slug!=='sim'){ playing=false; updatePlayBtn(); }
+  if (slug==='sim'){ layout(); draw(); }
+  if (slug==='plan' && !plan){ prototypeShell.setState('계획 없음'); }
+};
+window.onState = (slug, st) => {
+  if (slug==='sim' && st==='재생 끝'){ simT=total; ended=true; playing=false; updateHud(); updatePlayBtn(); }
+  if (slug==='plan' && st==='계획 없음') $('plan-body').hidden = true;
+  if (slug==='plan' && st!=='계획 없음') $('plan-body').hidden = false;
+};
+
+validate(); buildPlan();
+applyVp();
+show(location.hash.slice(1));
+requestAnimationFrame(tick);
+</script>
