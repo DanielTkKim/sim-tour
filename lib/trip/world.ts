@@ -1,0 +1,74 @@
+import { toLocal, type Place } from "./places";
+import type { SimState, Timeline } from "./timeline";
+
+/** 장면 1단위가 실제 몇 m인지. 거리를 이만큼 줄여서 놓는다 */
+export const REAL_M_PER_WORLD = 20;
+/** 랜드마크 앞에 서는 거리(장면 단위). 랜드마크 모델 크기에 맞춘다 */
+export const STAND_OFF: Record<string, number> = {
+  eiffel: 46, louvre: 38, orsay: 30, notre: 34, arc: 30, opera: 28, montm: 40, defense: 52,
+};
+/** 랜드마크 모델의 대략 높이(장면 단위). 1인칭 올려다보는 각을 정한다 */
+export const LANDMARK_HEIGHT: Record<string, number> = {
+  eiffel: 120, louvre: 16, orsay: 18, notre: 34, arc: 26, opera: 28, montm: 30, defense: 40,
+};
+
+export interface Vec2 { x: number; z: number }
+/** yaw: 진행 방향 (sin yaw, cos yaw)가 (x, z) 방향이다 */
+export interface Stand extends Vec2 { yaw: number }
+export interface SegmentStops { from: Stand; to: Stand }
+export interface Pose extends Stand { moving: boolean }
+
+/** 에펠탑이 원점, 동쪽이 +x, 북쪽이 -z */
+export function toWorld(place: Pick<Place, "lat" | "lon">): Vec2 {
+  const l = toLocal(place.lat, place.lon);
+  return { x: l.x / REAL_M_PER_WORLD, z: -l.y / REAL_M_PER_WORLD };
+}
+
+const yawOf = (dx: number, dz: number) => Math.atan2(dx, dz);
+
+/** 구간마다 시작 지점과 끝 지점을 정한다. 체류는 랜드마크 앞, 이동은 앞뒤 체류 지점 사이다 */
+export function buildStops(timeline: Timeline): SegmentStops[] {
+  const segs = timeline.segments;
+  const stops: SegmentStops[] = new Array(segs.length);
+  let prev: Vec2 | null = null;
+  let prevDay = -1;
+  segs.forEach((seg, i) => {
+    if (seg.kind !== "stay") return;
+    const c = toWorld(seg.to);
+    // 도착 방향: 직전 체류 지점에서 오는 방향. 하루의 첫 장소는 남쪽에서 북쪽을 본다
+    let dx = 0, dz = -1;
+    if (prev && prevDay === seg.day) {
+      dx = c.x - prev.x;
+      dz = c.z - prev.z;
+      const len = Math.hypot(dx, dz) || 1;
+      dx /= len;
+      dz /= len;
+    }
+    const so = STAND_OFF[seg.to.id] ?? 36;
+    const stand: Stand = { x: c.x - dx * so, z: c.z - dz * so, yaw: yawOf(dx, dz) };
+    stops[i] = { from: stand, to: stand };
+    prev = stand;
+    prevDay = seg.day;
+  });
+  segs.forEach((seg, i) => {
+    if (seg.kind !== "move") return;
+    const a = stops[i - 1].to;
+    const b = stops[i + 1].from;
+    const yaw = yawOf(b.x - a.x, b.z - a.z);
+    stops[i] = { from: { x: a.x, z: a.z, yaw }, to: { x: b.x, z: b.z, yaw } };
+  });
+  // 이동 구간의 끝 지점은 다음 체류 지점과 같은 객체여야 이음새가 없다
+  segs.forEach((seg, i) => {
+    if (seg.kind === "move") stops[i] = { from: stops[i - 1].to, to: stops[i + 1].from };
+  });
+  return stops;
+}
+
+export function poseAt(timeline: Timeline, stops: SegmentStops[], state: SimState): Pose {
+  const i = timeline.segments.indexOf(state.segment);
+  const { from, to } = stops[i];
+  if (state.segment.kind === "stay") return { ...from, moving: false };
+  const f = state.fraction;
+  const yaw = yawOf(to.x - from.x, to.z - from.z);
+  return { x: from.x + (to.x - from.x) * f, z: from.z + (to.z - from.z) * f, yaw, moving: true };
+}

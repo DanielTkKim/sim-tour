@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_INPUT, buildPlan } from "./plan";
+import { getPlace } from "./places";
+import { buildTimeline, stateAt } from "./timeline";
+import { REAL_M_PER_WORLD, buildStops, poseAt, toWorld } from "./world";
+
+const timeline = buildTimeline(buildPlan(DEFAULT_INPUT));
+const stops = buildStops(timeline);
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+
+describe("장면 좌표", () => {
+  it("에펠탑은 원점이고 북쪽이 -z입니다", () => {
+    const e = toWorld(getPlace("eiffel"));
+    expect(e.x).toBeCloseTo(0);
+    expect(e.z).toBeCloseTo(0);
+    expect(toWorld(getPlace("montm")).z).toBeLessThan(0);
+    expect(toWorld(getPlace("louvre")).x).toBeGreaterThan(0);
+  });
+
+  it("에펠탑에서 루브르까지 거리는 실제 약 3.2km를 줄인 비율입니다", () => {
+    const d = dist(toWorld(getPlace("eiffel")), toWorld(getPlace("louvre")));
+    expect(d * REAL_M_PER_WORLD).toBeGreaterThan(3100);
+    expect(d * REAL_M_PER_WORLD).toBeLessThan(3400);
+  });
+});
+
+describe("구간별 위치와 방향", () => {
+  it("구간마다 시작·끝 지점이 하나씩 있고 이동은 앞뒤 체류 지점을 잇습니다", () => {
+    expect(stops).toHaveLength(timeline.segments.length);
+    timeline.segments.forEach((seg, i) => {
+      if (seg.kind !== "move") return;
+      expect(stops[i].from).toEqual(stops[i - 1].to);
+      expect(stops[i].to).toEqual(stops[i + 1].from);
+    });
+  });
+
+  it("체류 중에는 랜드마크 앞에서 랜드마크를 바라봅니다", () => {
+    timeline.segments.forEach((seg, i) => {
+      if (seg.kind !== "stay") return;
+      const place = toWorld(seg.to);
+      const s = stops[i].from;
+      const toward = { x: place.x - s.x, z: place.z - s.z };
+      expect(Math.hypot(toward.x, toward.z)).toBeGreaterThan(10);
+      // heading은 (sin yaw, cos yaw)가 랜드마크 방향과 같다
+      expect(Math.sin(s.yaw) * toward.x + Math.cos(s.yaw) * toward.z).toBeGreaterThan(0.99 * Math.hypot(toward.x, toward.z));
+    });
+  });
+
+  it("재생 시점의 위치가 구간 안에서 시작에서 끝으로 움직입니다", () => {
+    const i = timeline.segments.findIndex((s) => s.kind === "move");
+    const seg = timeline.segments[i];
+    const a = poseAt(timeline, stops, stateAt(timeline, seg.t0));
+    const b = poseAt(timeline, stops, stateAt(timeline, seg.t0 + seg.playSec / 2));
+    const c = poseAt(timeline, stops, stateAt(timeline, seg.t0 + seg.playSec - 0.001));
+    expect(dist(a, stops[i].from)).toBeLessThan(0.01);
+    expect(dist(b, stops[i].from)).toBeGreaterThan(1);
+    expect(dist(c, stops[i].to)).toBeLessThan(0.1);
+    expect(a.moving).toBe(true);
+  });
+});
