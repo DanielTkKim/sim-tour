@@ -38,7 +38,7 @@ const MODEL_BASE = "/models/";
 const EYE_HEIGHT = 1.6;
 const FOV_H = (90 * Math.PI) / 180;
 const CHAR_SCALE_3RD = 1.7;
-const FOCUS_DIST = 95;
+const FOLLOW_DIST = 95;
 const ELEVATION = 0.95;
 const AZIMUTH = 0.55;
 const DIST_MIN = 20;
@@ -155,6 +155,39 @@ function shadowAll(o: THREE.Object3D) {
   });
 }
 
+/** 건물과 나무가 캐릭터를 가리면 그 부분만 반투명하게 만드는 셰이더 값(radius 0이면 꺼짐) */
+const xray = { uFocus: { value: new THREE.Vector3() }, uRadius: { value: 0 } };
+
+function makeSeeThrough(root: THREE.Object3D, done: Set<THREE.Material>) {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (done.has(mat) || !(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
+      done.add(mat);
+      // 블렌딩 대신 alpha-to-coverage를 쓰면 정렬 문제 없이 반투명하게 보인다
+      mat.alphaToCoverage = true;
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uFocus = xray.uFocus;
+        sh.uniforms.uRadius = xray.uRadius;
+        sh.fragmentShader = sh.fragmentShader
+          .replace("#include <common>", "#include <common>\nuniform vec3 uFocus;\nuniform float uRadius;")
+          .replace("#include <opaque_fragment>", `
+            if (uRadius > 0.0) {
+              float vd = vViewPosition.z;
+              float fd = -uFocus.z;
+              if (vd > 0.0 && vd < fd * 0.98) {
+                float d = length(-vViewPosition.xy / vd - uFocus.xy / fd) * fd;
+                diffuseColor.a *= mix(0.1, 1.0, smoothstep(uRadius * 0.55, uRadius, d));
+              }
+            }
+            #include <opaque_fragment>`);
+      };
+      mat.needsUpdate = true;
+    }
+  });
+}
+
 function uniquePlaces(tl: Timeline): Place[] {
   const seen = new Map<string, Place>();
   for (const s of tl.segments) seen.set(s.to.id, s.to);
@@ -252,28 +285,14 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
     cleanups.push(() => ro.disconnect());
 
     // ---- 상호작용 ----
-    // dist 0은 전체 지도가 한눈에 들어오는 거리(자동)다
+    // 3인칭 카메라는 현재 위치를 따라간다. dist 0은 기본 거리, pan은 따라가는 위치에서 벗어난 정도다.
     const cam3 = { dist: 0, panX: 0, panZ: 0, az: AZIMUTH, el: ELEVATION };
-    const fit = { cx: 0, cz: 0, spanX: 300, spanZ: 300 };
-    const fitDist = () => {
-      const a = Math.max(0.5, camera.aspect);
-      return Math.min(DIST_MAX, Math.max(DIST_MIN, Math.max(fit.spanX / (1.04 * a), fit.spanZ / (1.04 * 0.6)) * 1.25));
-    };
-    // 시작할 때는 첫 장소에 초점을 맞추고, 첫 체류가 끝나갈 즈음 전체 지도로 물러난다. 사용자가 조작하면 그 자리에서 멈춘다.
-    const focus = { auto: true, d: 0, tx: 0, tz: 0 };
-    const grab = () => {
-      if (!focus.auto) return;
-      focus.auto = false;
-      cam3.dist = focus.d;
-      cam3.panX = focus.tx - fit.cx;
-      cam3.panZ = focus.tz - fit.cz;
-    };
     const look = { yaw: 0, pitch: 0 };
     let dragging = false;
     let rotating = false;
     let lx = 0, ly = 0;
     const cv = renderer.domElement;
-    const onDown = (e: PointerEvent) => { if (viewMode === "3rd") grab(); dragging = true; rotating = e.button === 2 || e.shiftKey; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); };
+    const onDown = (e: PointerEvent) => { dragging = true; rotating = e.button === 2 || e.shiftKey; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); };
     const onUp = (e: PointerEvent) => { dragging = false; if (cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId); };
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
@@ -289,7 +308,7 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
         // 화면 오른쪽·앞쪽 방향의 지면 벡터로 옮긴다
         const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize();
         const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0));
-        const k = (cam3.dist || fitDist()) * 0.0022;
+        const k = (cam3.dist || FOLLOW_DIST) * 0.0022;
         cam3.panX += (-dx * r.x + dy * f.x) * k;
         cam3.panZ += (-dx * r.z + dy * f.z) * k;
       }
@@ -297,10 +316,9 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
     const onWheel = (e: WheelEvent) => {
       if (viewMode !== "3rd") return;
       e.preventDefault();
-      grab();
-      cam3.dist = Math.max(DIST_MIN, Math.min(DIST_MAX, (cam3.dist || fitDist()) * Math.exp(e.deltaY * 0.0012)));
+      cam3.dist = Math.max(DIST_MIN, Math.min(DIST_MAX, (cam3.dist || FOLLOW_DIST) * Math.exp(e.deltaY * 0.0012)));
     };
-    const reset = () => { focus.auto = false; cam3.dist = 0; cam3.panX = 0; cam3.panZ = 0; cam3.az = AZIMUTH; cam3.el = ELEVATION; look.yaw = 0; look.pitch = 0; };
+    const reset = () => { cam3.dist = 0; cam3.panX = 0; cam3.panZ = 0; cam3.az = AZIMUTH; cam3.el = ELEVATION; look.yaw = 0; look.pitch = 0; };
     cv.addEventListener("pointerdown", onDown);
     cv.addEventListener("pointerup", onUp);
     cv.addEventListener("pointermove", onMove);
@@ -494,8 +512,6 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
       const xs = [...centers.values()].map((c) => c.x), zs = [...centers.values()].map((c) => c.z);
       const pad = 150;
       const box = { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad };
-      fit.cx = (box.x0 + box.x1) / 2; fit.cz = (box.z0 + box.z1) / 2;
-      fit.spanX = Math.max(...xs) - Math.min(...xs) + 120; fit.spanZ = Math.max(...zs) - Math.min(...zs) + 120;
       const centerList = [...centers.values()];
       const standList = stops.filter(Boolean).map((st) => st.from);
       const free = (p: Vec2, placeR: number, routeR: number, riverR: number) =>
@@ -521,8 +537,11 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
         i++;
       }
       scatter.add(scatterGroup);
+      const seeThrough = new Set<THREE.Material>();
       for (const [n, m] of Object.entries(bMats)) instanceAll(by.buildings.getObjectByName(n)!, m, scatterGroup);
       for (const [n, m] of Object.entries(tMats)) instanceAll(by.trees.getObjectByName(n)!, m, scatterGroup);
+      makeSeeThrough(scatterGroup, seeThrough);
+      landmarks.forEach((m) => makeSeeThrough(m, seeThrough));
 
       // 캐릭터와 수단 아이콘
       const base = by.character.getObjectByName("character")!;
@@ -552,6 +571,8 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
     // ---- 프레임 갱신 ----
     const camPos = new THREE.Vector3();
     let camInit = false;
+    const follow = { x: 0, z: 0 };
+    let followInit = false;
     let pitch1 = 0.03;
     let lastTime = performance.now();
     let walkPhase = 0;
@@ -644,6 +665,8 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
           camera.rotation.x = pitch1 + look.pitch;
           camera.rotation.z = 0;
           camInit = false;
+          followInit = false;
+          xray.uRadius.value = 0;
           fog.near = 140; fog.far = 620;
           scatterGroup.visible = true;
           for (const m of landmarks) m.scale.setScalar(1);
@@ -653,25 +676,26 @@ export function ModelScene({ timeline, adults, kids, onStatus, ref }: Props) {
           sun.position.set(pose.x - 70, 90, pose.z + 60);
           sun.target.position.set(pose.x, 0, pose.z);
         } else {
-          let d = cam3.dist || fitDist();
+          const d = cam3.dist || FOLLOW_DIST;
           // 전체 지도를 볼 때는 흩어진 건물과 나무를 숨겨 경로와 장소가 잘 보이게 한다
           scatterGroup.visible = d < 260;
-          let tx = fit.cx + cam3.panX, tz = fit.cz + cam3.panZ;
-          if (focus.auto) {
-            const idx = timeline.segments.indexOf(seg);
-            const x = idx > 0 ? 1 : Math.min(1, Math.max(0, (state.fraction - 0.3) / 0.7));
-            const k = x * x * (3 - 2 * x);
-            const s0 = stops[0].from;
-            d = FOCUS_DIST + (fitDist() - FOCUS_DIST) * k;
-            tx = s0.x + (fit.cx - s0.x) * k;
-            tz = s0.z + (fit.cz - s0.z) * k;
-            focus.d = d; focus.tx = tx; focus.tz = tz;
+          // 현재 위치를 부드럽게 따라간다
+          if (!followInit) { follow.x = pose.x; follow.z = pose.z; followInit = true; }
+          else {
+            const k = 1 - Math.exp(-6 * dt);
+            follow.x += (pose.x - follow.x) * k;
+            follow.z += (pose.z - follow.z) * k;
           }
+          const tx = follow.x + cam3.panX, tz = follow.z + cam3.panZ;
           tmp.set(tx - Math.sin(cam3.az) * d * Math.cos(cam3.el), d * Math.sin(cam3.el), tz - Math.cos(cam3.az) * d * Math.cos(cam3.el));
           if (camInit) camPos.lerp(tmp, 1 - Math.exp(-8 * dt)); else camPos.copy(tmp);
           camInit = true;
           camera.position.copy(camPos);
           camera.lookAt(tx, 0, tz);
+          // 가려진 캐릭터(또는 이동 수단 아이콘) 쪽을 뚫어 보이게 한다
+          camera.updateMatrixWorld();
+          xray.uFocus.value.set(pose.x, charScale * (person ? 1 : 2), pose.z).applyMatrix4(camera.matrixWorldInverse);
+          xray.uRadius.value = charScale * 2.5;
           fog.near = d * 2.2; fog.far = d * 7;
           // 멀리서는 그림자를 끄고, 가까이서만 켠다
           sun.castShadow = d < 160;
