@@ -9,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatClock } from "@/lib/trip/format";
+import { formatClock, formatEur } from "@/lib/trip/format";
 import { MODES } from "@/lib/trip/places";
 import type { TripPlan } from "@/lib/trip/plan";
 import { advance, buildTimeline, stateAt } from "@/lib/trip/timeline";
@@ -26,6 +26,7 @@ interface Hud {
   mode: ReturnType<typeof modeOf>;
   ended: boolean;
   seg: number;
+  spent: number;
 }
 const modeOf = (s: ReturnType<typeof stateAt>["segment"]) => (s.kind === "move" ? s.mode! : null);
 
@@ -43,6 +44,14 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
     live.current = { playing, speed, view };
   });
 
+  // 구간 i-1까지 쓴 금액의 누적값. 이동은 탈 때 요금을, 체류는 도착할 때 입장료를 낸다
+  const spentBefore = useMemo(() => {
+    const costs = plan.days.flatMap((d) => d.items.flatMap((it) => [...(it.move ? [it.move.fareEur] : []), it.priceEur]));
+    const out = [0];
+    costs.forEach((c, i) => out.push(out[i] + c));
+    return out;
+  }, [plan]);
+
   const describe = useCallback(
     (isEnded: boolean, at: number): Hud => {
       const st = stateAt(timeline, at);
@@ -55,9 +64,10 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
         mode: modeOf(s),
         ended: isEnded,
         seg: timeline.segments.indexOf(s),
+        spent: spentBefore[timeline.segments.indexOf(s) + 1] ?? plan.totalEur,
       };
     },
-    [timeline],
+    [timeline, spentBefore, plan.totalEur],
   );
   const [hud, setHud] = useState<Hud>(() => describe(false, 0));
 
@@ -105,7 +115,7 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
   };
 
   const hint = view === "3rd"
-    ? "전체 지도입니다. 왼쪽 드래그로 이동, 오른쪽 드래그(또는 Shift+드래그)로 회전·기울기, 휠로 확대·축소, 더블클릭으로 전체 보기로 돌아갑니다."
+    ? "현재 위치를 따라갑니다. 왼쪽 드래그로 보는 위치 이동, 오른쪽 드래그(또는 Shift+드래그)로 회전·기울기, 휠로 확대·축소, 더블클릭으로 기본 시점으로 돌아갑니다."
     : "눈높이 1.6m, 시야각 90°로 보는 장면입니다. 드래그해서 주위를 둘러보고, 더블클릭하면 정면으로 돌아옵니다.";
 
   // null: 기본값(넓은 화면에서는 펼침, 좁은 화면에서는 접힘)
@@ -131,6 +141,11 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
           </div>
         </div>
         <div className="pointer-events-auto flex max-h-[calc(100dvh-9rem)] w-72 max-w-[70vw] flex-col items-end gap-2">
+          <div className="rounded-xl border bg-card/90 px-3 py-2 text-right text-sm shadow-sm backdrop-blur" aria-live="off">
+            <div className="text-xs text-muted-foreground">사용 금액</div>
+            <div className="text-base font-semibold tabular-nums">{formatEur(hud.spent)}</div>
+            <div className="text-xs tabular-nums text-muted-foreground">전체 {formatEur(plan.totalEur)}</div>
+          </div>
           <Button
             size="sm" variant="secondary" aria-expanded={panel ?? undefined}
             onClick={() => setPanel(panel === null ? !window.matchMedia("(min-width: 640px)").matches : !panel)}
@@ -188,7 +203,7 @@ export function SimScreen({ plan, onExit }: { plan: TripPlan; onExit: () => void
             variant="outline" size="sm" aria-label="재생 속도" value={[String(speed)]}
             onValueChange={(v) => v[0] && setSpeed(Number(v[0]))}
           >
-            {SPEEDS.map((s) => <ToggleGroupItem key={s} value={String(s)}>{s}×</ToggleGroupItem>)}
+            {SPEEDS.map((s) => <ToggleGroupItem key={s} value={String(s)} className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90">{s}×</ToggleGroupItem>)}
           </ToggleGroup>
           <ToggleGroup
             variant="outline" size="sm" aria-label="시점" value={[view]}
